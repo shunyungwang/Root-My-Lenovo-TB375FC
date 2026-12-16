@@ -1,0 +1,15 @@
+368ce817cc24fe3cc5f3a4f3dd1c2daa65b43eef20a7516cbdbb785f85ce5e4a *boot.img
+kernel_release=6.1.172-android14-11-g1c369adfa332-ab16037590
+author=Shunyung Wang
+profile_source=boot.img (kernel body at offset 0x1000, kallsyms + disassembly)
+timer_site=0xffffffc008192f80
+task_site=0xffffffc0080aba1c
+cred_low21=0xe4b4c
+selinux_state=0xffffffc00a27c848
+root_user=0xffffffc00a0505c0
+init_user_ns=0xffffffc00a050330
+init_groups=0xffffffc00a0518e0
+init_ucounts=0xffffffc00a051e48
+cred_size=0xb0
+cred_cap_effective_offset=0x38
+k_itimer_size=0x108

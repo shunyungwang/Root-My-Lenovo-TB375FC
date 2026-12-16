@@ -1,0 +1,5 @@
+# Keep scripts and docs LF across platforms; mark binary assets.
+* text=auto eol=lf
+*.png binary
+*.jar binary
+*.so binary
