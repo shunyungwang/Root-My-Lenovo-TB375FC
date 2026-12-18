@@ -67,7 +67,7 @@ import rikka.shizuku.ShizukuBinderWrapper;
 public class MainActivity extends Activity {
     private static final String TAG = "TimerRoot";
     private static final String APP_NAME = "TimerRoot";
-    private static final String VERSION = "1.0";
+    private static final String VERSION = "1.1";
     private static final String AUTHOR = "Shunyung Wang";
     private static final String REPO = "TimeRoot-TB375FC";
     private static final String TARGET_KERNEL =
@@ -117,19 +117,20 @@ public class MainActivity extends Activity {
     private static final ThreadLocal<SimpleDateFormat> TS = ThreadLocal.withInitial(
             () -> new SimpleDateFormat("HH:mm:ss", Locale.US));
 
-    // Palette
-    private static final int BG_TOP = 0xFF060A13;
-    private static final int BG_BOTTOM = 0xFF0E1729;
-    private static final int CARD = 0xFF121B2E;
-    private static final int CARD_DEEP = 0xFF0C1322;
-    private static final int FIELD = 0xFF0E1829;
-    private static final int STROKE = 0xFF22304A;
-    private static final int TEXT_PRIMARY = 0xFFF2F6FF;
-    private static final int TEXT_SECONDARY = 0xFF93A4C3;
-    private static final int ACCENT_A = 0xFF4F8CFF;
-    private static final int ACCENT_B = 0xFF7C5CFF;
-    private static final int SUCCESS = 0xFF3DDC97;
-    private static final int ERROR = 0xFFFF6B6B;
+    // Palette — warm paper, ink, one vermilion accent.
+    private static final int BG = 0xFFF0ECE2;
+    private static final int SURFACE = 0xFFFAF7F0;
+    private static final int INK = 0xFF181816;
+    private static final int MUTED = 0xFF777165;
+    private static final int HAIRLINE = 0xFFD4CDBD;
+    private static final int SUCCESS = 0xFF1F6A4D;
+    private static final int ERROR = 0xFFB3261E;
+    private static final int LOG_BG = 0xFF161614;
+    private static final int LOG_DIM = 0xFF9C9587;
+    private static final int LOG_TEXT = 0xFFE5DFD2;
+    private static final int LOG_HIGHLIGHT = 0xFFE9C777;
+    private static final int LOG_SUCCESS = 0xFF8FD3AD;
+    private static final int LOG_ERROR = 0xFFFF9D90;
 
     private String lang = "zh";
     private boolean kernelMatch;
@@ -147,6 +148,9 @@ public class MainActivity extends Activity {
     private TextView bylineView;
     private TextView statusTitleView;
     private TextView kernelView;
+    private TextView rootLabelView;
+    private TextView rootStatusView;
+    private final AtomicBoolean rootCheckInFlight = new AtomicBoolean();
     private TextView managerLabelView;
     private TextView logTitleView;
     private TextView copyView;
@@ -155,9 +159,15 @@ public class MainActivity extends Activity {
     private final Shizuku.OnRequestPermissionResultListener permissionListener =
             (request, result) -> {
                 log(t("Shizuku 權限結果=", "Shizuku permission result=") + result);
-                if (result == PackageManager.PERMISSION_GRANTED && pendingOneClick) {
-                    pendingOneClick = false;
-                    startOneClickThread();
+                if (result == PackageManager.PERMISSION_GRANTED) {
+                    if (pendingOneClick) {
+                        pendingOneClick = false;
+                        startOneClickThread();
+                    }
+                    checkRootStatus();
+                } else {
+                    postRootStatus(t("Shizuku 權限被拒絕", "Shizuku permission denied"),
+                            ERROR, "");
                 }
             };
 
@@ -176,18 +186,16 @@ public class MainActivity extends Activity {
         lang = getSharedPreferences(PREFS, MODE_PRIVATE).getString(PREF_LANG, "zh");
         if (!"en".equals(lang))
             lang = "zh";
-        getWindow().setStatusBarColor(BG_TOP);
-        getWindow().setNavigationBarColor(BG_BOTTOM);
+        getWindow().setStatusBarColor(BG);
+        getWindow().setNavigationBarColor(BG);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM, new int[]{BG_TOP, BG_BOTTOM});
-        root.setBackground(bg);
+        root.setBackgroundColor(BG);
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
-            v.setPadding(bars.left + dp(18), bars.top + dp(14),
-                    bars.right + dp(18), bars.bottom + dp(14));
+            v.setPadding(bars.left + dp(20), bars.top + dp(18),
+                    bars.right + dp(20), bars.bottom + dp(14));
             return insets;
         });
 
@@ -199,53 +207,62 @@ public class MainActivity extends Activity {
 
         ImageView icon = new ImageView(this);
         icon.setImageDrawable(getApplicationInfo().loadIcon(getPackageManager()));
-        int iconSize = dp(52);
+        int iconSize = dp(46);
         header.addView(icon, new LinearLayout.LayoutParams(iconSize, iconSize));
 
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
-        titles.setPadding(dp(14), 0, dp(6), 0);
+        titles.setPadding(dp(12), 0, dp(8), 0);
         TextView title = new TextView(this);
         title.setText(APP_NAME);
-        title.setTextColor(TEXT_PRIMARY);
-        title.setTextSize(27f);
+        title.setTextColor(INK);
+        title.setTextSize(24f);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        title.setLetterSpacing(-0.02f);
         title.setIncludeFontPadding(false);
         titles.addView(title);
 
         subtitleView = new TextView(this);
-        subtitleView.setTextColor(0xFF8FB4FF);
-        subtitleView.setTextSize(11.5f);
-        subtitleView.setPadding(0, dp(3), 0, 0);
+        subtitleView.setTextColor(MUTED);
+        subtitleView.setTextSize(10.5f);
+        subtitleView.setTypeface(Typeface.MONOSPACE);
+        subtitleView.setPadding(0, dp(5), 0, 0);
         titles.addView(subtitleView);
 
         bylineView = new TextView(this);
-        bylineView.setTextColor(TEXT_SECONDARY);
-        bylineView.setTextSize(11f);
-        bylineView.setPadding(0, dp(1), 0, 0);
+        bylineView.setTextColor(MUTED);
+        bylineView.setTextSize(10.5f);
+        bylineView.setPadding(0, dp(2), 0, 0);
         titles.addView(bylineView);
         header.addView(titles, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         langButton = new TextView(this);
-        langButton.setTextSize(12f);
-        langButton.setTextColor(0xFF8FB4FF);
-        langButton.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        langButton.setTextSize(11.5f);
+        langButton.setTextColor(INK);
+        langButton.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         langButton.setGravity(Gravity.CENTER);
-        langButton.setPadding(dp(12), dp(7), dp(12), dp(7));
-        langButton.setBackground(rounded(FIELD, 18, STROKE, 1));
+        langButton.setPadding(dp(10), dp(8), dp(10), dp(8));
+        langButton.setBackground(rounded(Color.TRANSPARENT, 2, HAIRLINE, 1));
         langButton.setOnClickListener(v -> toggleLanguage());
         header.addView(langButton);
         root.addView(header);
 
-        // ---------- Status card ----------
+        View topRule = new View(this);
+        topRule.setBackgroundColor(HAIRLINE);
+        LinearLayout.LayoutParams ruleLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
+        ruleLp.topMargin = dp(16);
+        root.addView(topRule, ruleLp);
+
+        // ---------- Status ----------
         LinearLayout statusCard = new LinearLayout(this);
         statusCard.setOrientation(LinearLayout.VERTICAL);
-        statusCard.setBackground(rounded(CARD, 18, STROKE, 1));
-        statusCard.setPadding(dp(16), dp(14), dp(16), dp(14));
+        statusCard.setBackground(rounded(SURFACE, 2, HAIRLINE, 1));
+        statusCard.setPadding(dp(14), dp(13), dp(14), dp(13));
         LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cardLp.topMargin = dp(16);
+        cardLp.topMargin = dp(14);
         root.addView(statusCard, cardLp);
 
         runningKernel = System.getProperty("os.version", "?");
@@ -255,57 +272,80 @@ public class MainActivity extends Activity {
         statusRow.setOrientation(LinearLayout.HORIZONTAL);
         statusRow.setGravity(Gravity.CENTER_VERTICAL);
         View dot = new View(this);
-        GradientDrawable dotBg = new GradientDrawable();
-        dotBg.setShape(GradientDrawable.OVAL);
-        dotBg.setColor(kernelMatch ? SUCCESS : ERROR);
-        dot.setBackground(dotBg);
-        statusRow.addView(dot, new LinearLayout.LayoutParams(dp(10), dp(10)));
+        dot.setBackgroundColor(kernelMatch ? SUCCESS : ERROR);
+        statusRow.addView(dot, new LinearLayout.LayoutParams(dp(8), dp(8)));
 
         statusTitleView = new TextView(this);
-        statusTitleView.setTextSize(14f);
+        statusTitleView.setTextSize(13.5f);
         statusTitleView.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         statusTitleView.setPadding(dp(10), 0, 0, 0);
         statusRow.addView(statusTitleView);
         statusCard.addView(statusRow);
 
         kernelView = new TextView(this);
-        kernelView.setTextColor(TEXT_SECONDARY);
-        kernelView.setTextSize(11f);
+        kernelView.setTextColor(MUTED);
+        kernelView.setTextSize(10.5f);
         kernelView.setTypeface(Typeface.MONOSPACE);
-        kernelView.setPadding(0, dp(8), 0, 0);
-        kernelView.setLineSpacing(dp(2), 1f);
+        kernelView.setPadding(0, dp(9), 0, 0);
+        kernelView.setLineSpacing(dp(3), 1f);
         statusCard.addView(kernelView);
+
+        View statusRule = new View(this);
+        statusRule.setBackgroundColor(HAIRLINE);
+        LinearLayout.LayoutParams statusRuleLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
+        statusRuleLp.topMargin = dp(11);
+        statusRuleLp.bottomMargin = dp(10);
+        statusCard.addView(statusRule, statusRuleLp);
+
+        LinearLayout rootRow = new LinearLayout(this);
+        rootRow.setOrientation(LinearLayout.HORIZONTAL);
+        rootRow.setGravity(Gravity.CENTER_VERTICAL);
+        rootLabelView = new TextView(this);
+        rootLabelView.setTextSize(9.5f);
+        rootLabelView.setLetterSpacing(0.08f);
+        rootLabelView.setTextColor(MUTED);
+        rootLabelView.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        rootRow.addView(rootLabelView);
+        rootStatusView = new TextView(this);
+        rootStatusView.setTextSize(12f);
+        rootStatusView.setTextColor(MUTED);
+        rootStatusView.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        rootStatusView.setPadding(dp(10), 0, 0, 0);
+        rootRow.addView(rootStatusView, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        statusCard.addView(rootRow);
 
         // ---------- Manager selector ----------
         managerLabelView = new TextView(this);
-        managerLabelView.setTextSize(10.5f);
-        managerLabelView.setLetterSpacing(0.14f);
-        managerLabelView.setTextColor(TEXT_SECONDARY);
-        managerLabelView.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        managerLabelView.setTextSize(10f);
+        managerLabelView.setLetterSpacing(0.12f);
+        managerLabelView.setTextColor(MUTED);
+        managerLabelView.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         labelLp.topMargin = dp(16);
-        labelLp.bottomMargin = dp(6);
+        labelLp.bottomMargin = dp(7);
         root.addView(managerLabelView, labelLp);
 
         managerSpinner = new Spinner(this);
-        managerSpinner.setBackground(rounded(FIELD, 14, STROKE, 1));
-        managerSpinner.setPadding(dp(8), 0, dp(8), 0);
+        managerSpinner.setBackground(rounded(SURFACE, 2, HAIRLINE, 1));
+        managerSpinner.setPadding(dp(6), 0, dp(6), 0);
         managerSpinner.setAdapter(new ManagerAdapter());
         root.addView(managerSpinner, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(50)));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
 
         // ---------- Primary action ----------
         runButton = new Button(this);
         runButton.setTextColor(Color.WHITE);
-        runButton.setTextSize(16f);
+        runButton.setTextSize(15.5f);
         runButton.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         runButton.setAllCaps(false);
         runButton.setStateListAnimator(null);
         runButton.setBackground(primaryButtonBg());
         LinearLayout.LayoutParams runLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(54));
-        runLp.topMargin = dp(16);
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
+        runLp.topMargin = dp(12);
         root.addView(runButton, runLp);
 
         // ---------- Secondary actions ----------
@@ -314,45 +354,50 @@ public class MainActivity extends Activity {
         cleanButton = ghostButton("");
         exportButton = ghostButton("");
         LinearLayout.LayoutParams ghostLp1 = new LinearLayout.LayoutParams(
-                0, dp(44), 1f);
-        ghostLp1.topMargin = dp(10);
-        ghostLp1.rightMargin = dp(5);
+                0, dp(42), 1f);
+        ghostLp1.topMargin = dp(8);
+        ghostLp1.rightMargin = dp(4);
         LinearLayout.LayoutParams ghostLp2 = new LinearLayout.LayoutParams(
-                0, dp(44), 1f);
-        ghostLp2.topMargin = dp(10);
-        ghostLp2.leftMargin = dp(5);
+                0, dp(42), 1f);
+        ghostLp2.topMargin = dp(8);
+        ghostLp2.leftMargin = dp(4);
         secondary.addView(cleanButton, ghostLp1);
         secondary.addView(exportButton, ghostLp2);
         root.addView(secondary);
 
-        // ---------- Log card ----------
+        // ---------- Log panel ----------
         LinearLayout logCard = new LinearLayout(this);
         logCard.setOrientation(LinearLayout.VERTICAL);
-        logCard.setBackground(rounded(CARD_DEEP, 16, STROKE, 1));
+        logCard.setBackgroundColor(LOG_BG);
         LinearLayout.LayoutParams logCardLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
-        logCardLp.topMargin = dp(12);
+        logCardLp.topMargin = dp(14);
         root.addView(logCard, logCardLp);
 
         LinearLayout logHeader = new LinearLayout(this);
         logHeader.setOrientation(LinearLayout.HORIZONTAL);
         logHeader.setGravity(Gravity.CENTER_VERTICAL);
-        logHeader.setPadding(dp(14), dp(10), dp(14), dp(4));
+        logHeader.setPadding(dp(14), dp(8), dp(10), dp(6));
         logTitleView = new TextView(this);
-        logTitleView.setTextSize(10.5f);
-        logTitleView.setLetterSpacing(0.14f);
-        logTitleView.setTextColor(TEXT_SECONDARY);
-        logTitleView.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        logTitleView.setTextSize(10f);
+        logTitleView.setLetterSpacing(0.12f);
+        logTitleView.setTextColor(LOG_DIM);
+        logTitleView.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         logHeader.addView(logTitleView, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         copyView = new TextView(this);
-        copyView.setTextColor(ACCENT_A);
-        copyView.setTextSize(12f);
-        copyView.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        copyView.setPadding(dp(10), dp(4), dp(2), dp(4));
+        copyView.setTextColor(LOG_HIGHLIGHT);
+        copyView.setTextSize(11.5f);
+        copyView.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        copyView.setPadding(dp(10), dp(4), dp(4), dp(4));
         copyView.setOnClickListener(v -> copyUiLog());
         logHeader.addView(copyView);
         logCard.addView(logHeader);
+
+        View logRule = new View(this);
+        logRule.setBackgroundColor(0xFF2C2B26);
+        logCard.addView(logRule, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
 
         logList = new ListView(this);
         logList.setBackgroundColor(Color.TRANSPARENT);
@@ -363,7 +408,7 @@ public class MainActivity extends Activity {
         logList.setOverScrollMode(View.OVER_SCROLL_NEVER);
         logList.setSmoothScrollbarEnabled(false);
         logList.setTranscriptMode(ListView.TRANSCRIPT_MODE_NORMAL);
-        logList.setPadding(dp(10), dp(2), dp(10), dp(8));
+        logList.setPadding(dp(10), dp(8), dp(10), dp(10));
         logList.setClipToPadding(false);
         logAdapter = new LogAdapter();
         logList.setAdapter(logAdapter);
@@ -374,7 +419,9 @@ public class MainActivity extends Activity {
 
         WindowInsetsController controller = getWindow().getDecorView().getWindowInsetsController();
         if (controller != null) {
-            controller.setSystemBarsAppearance(0,
+            controller.setSystemBarsAppearance(
+                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                            | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
                     WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
                             | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
         }
@@ -414,6 +461,12 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        checkRootStatus();
+    }
+
     private void toggleLanguage() {
         lang = zh() ? "en" : "zh";
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
@@ -423,10 +476,9 @@ public class MainActivity extends Activity {
 
     private void applyLanguage() {
         if (subtitleView != null)
-            subtitleView.setText(t("CVE-2026-98260 · 一鍵 Root · v" + VERSION,
-                    "CVE-2026-98260 · One-Tap Root · v" + VERSION));
+            subtitleView.setText("CVE-2026-98260  /  v" + VERSION);
         if (bylineView != null)
-            bylineView.setText(t("作者 ", "by ") + AUTHOR + "  ·  " + REPO);
+            bylineView.setText(AUTHOR + "  ·  " + REPO);
         if (langButton != null)
             langButton.setText(zh() ? "EN" : "繁中");
         if (statusTitleView != null) {
@@ -442,6 +494,8 @@ public class MainActivity extends Activity {
                             "boot.img profile verified — ready to root")
                     : t("本工具只支援 " + TARGET_KERNEL,
                             "This tool only supports " + TARGET_KERNEL)));
+        if (rootLabelView != null)
+            rootLabelView.setText(t("Root 狀態", "ROOT STATUS"));
         if (managerLabelView != null)
             managerLabelView.setText(t("SU 管理器", "SU MANAGER"));
         if (managerSpinner != null) {
@@ -502,10 +556,8 @@ public class MainActivity extends Activity {
 
     private StateListDrawable primaryButtonBg() {
         StateListDrawable sl = new StateListDrawable();
-        GradientDrawable disabled = rounded(0xFF26324A, 16, 0, 0);
-        GradientDrawable normal = new GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT, new int[]{ACCENT_A, ACCENT_B});
-        normal.setCornerRadius(dp(16));
+        GradientDrawable disabled = rounded(0xFFC9C2B3, 2, 0, 0);
+        GradientDrawable normal = rounded(INK, 2, 0, 0);
         sl.addState(new int[]{-android.R.attr.state_enabled}, disabled);
         sl.addState(new int[]{}, normal);
         return sl;
@@ -513,8 +565,8 @@ public class MainActivity extends Activity {
 
     private StateListDrawable ghostButtonBg() {
         StateListDrawable sl = new StateListDrawable();
-        GradientDrawable disabled = rounded(0xFF0D1422, 13, 0xFF1A2539, 1);
-        GradientDrawable normal = rounded(0xFF111B2E, 13, STROKE, 1);
+        GradientDrawable disabled = rounded(0xFFE6E1D5, 2, 0xFFDDD7CA, 1);
+        GradientDrawable normal = rounded(SURFACE, 2, HAIRLINE, 1);
         sl.addState(new int[]{-android.R.attr.state_enabled}, disabled);
         sl.addState(new int[]{}, normal);
         return sl;
@@ -523,8 +575,8 @@ public class MainActivity extends Activity {
     private Button ghostButton(String text) {
         Button b = new Button(this);
         b.setText(text);
-        b.setTextColor(0xFFC9D6EE);
-        b.setTextSize(13f);
+        b.setTextColor(INK);
+        b.setTextSize(12.5f);
         b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         b.setAllCaps(false);
         b.setStateListAnimator(null);
@@ -551,13 +603,13 @@ public class MainActivity extends Activity {
         private TextView makeView(int position, boolean dropdown) {
             TextView tv = new TextView(MainActivity.this);
             tv.setText(managerLabel(position));
-            tv.setTextColor(TEXT_PRIMARY);
-            tv.setTextSize(13.5f);
+            tv.setTextColor(INK);
+            tv.setTextSize(13f);
             tv.setSingleLine(true);
             tv.setGravity(Gravity.CENTER_VERTICAL);
-            tv.setPadding(dp(14), dp(10), dp(14), dp(10));
+            tv.setPadding(dp(12), dp(10), dp(12), dp(10));
             if (dropdown)
-                tv.setBackgroundColor(0xFF142036);
+                tv.setBackgroundColor(SURFACE);
             return tv;
         }
 
@@ -602,12 +654,105 @@ public class MainActivity extends Activity {
             if (!Shizuku.pingBinder()) {
                 log(t("Shizuku 尚未執行 — 請先啟動 Shizuku",
                         "Shizuku is not running — start Shizuku first"));
+                postRootStatus(t("未知（Shizuku 未執行）",
+                        "Unknown (Shizuku not running)"), MUTED, "");
             } else if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
                 log(t("Shizuku 權限已授予", "Shizuku permission granted"));
+                checkRootStatus();
+            } else {
+                log(t("正在請求 Shizuku 權限 — 授權後會自動偵測 Root 狀態",
+                        "Requesting Shizuku permission — root status will be checked after grant"));
+                Shizuku.requestPermission(REQ_SHIZUKU);
             }
         } catch (Throwable e) {
             log(t("Shizuku 狀態檢查失敗：", "Shizuku status check failed: ") + e);
+            postRootStatus(t("無法偵測", "Unavailable"), MUTED, "");
         }
+    }
+
+    private void checkRootStatus() {
+        if (rootStatusView == null)
+            return;
+        boolean shizukuReady;
+        boolean granted;
+        try {
+            shizukuReady = Shizuku.pingBinder();
+            granted = shizukuReady
+                    && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED;
+        } catch (Throwable e) {
+            postRootStatus(t("無法偵測", "Unavailable"), MUTED, "");
+            return;
+        }
+        if (!shizukuReady) {
+            postRootStatus(t("未知（Shizuku 未執行）",
+                    "Unknown (Shizuku not running)"), MUTED, "");
+            return;
+        }
+        if (!granted) {
+            postRootStatus(t("等待 Shizuku 權限", "Waiting for Shizuku permission"),
+                    MUTED, "");
+            return;
+        }
+        if (!rootCheckInFlight.compareAndSet(false, true))
+            return;
+        postRootStatus(t("偵測中…", "Checking…"), MUTED, "");
+        new Thread(() -> {
+            boolean rooted = false;
+            boolean failed = false;
+            String detail = "";
+            try {
+                String out = shellCommand(
+                        "if command -v su >/dev/null 2>&1; then "
+                                + "if command -v timeout >/dev/null 2>&1; then "
+                                + "timeout 3 su -c id </dev/null 2>&1; "
+                                + "else su -c id </dev/null 2>&1; fi; fi",
+                        true, true);
+                if (out != null && (out.contains("uid=0(") || out.contains("uid=0 "))) {
+                    rooted = true;
+                    String ctx = contextOf(out);
+                    detail = ctx.isEmpty() ? "uid=0" : "uid=0 · " + ctx;
+                }
+            } catch (Throwable e) {
+                failed = true;
+            }
+            final boolean isRooted = rooted;
+            final boolean isFailed = failed;
+            final String rootDetail = detail;
+            runOnUiThread(() -> {
+                rootCheckInFlight.set(false);
+                if (isDestroyed())
+                    return;
+                if (isFailed)
+                    postRootStatus(t("偵測失敗", "Check failed"), MUTED, "");
+                else if (isRooted)
+                    postRootStatus(t("已 Root", "Rooted"), SUCCESS, rootDetail);
+                else
+                    postRootStatus(t("未 Root", "Not rooted"), ERROR, "");
+            });
+        }, "timeroot-root-check").start();
+    }
+
+    private void postRootStatus(final String text, final int color, final String detail) {
+        runOnUiThread(() -> {
+            if (isDestroyed() || rootStatusView == null)
+                return;
+            rootStatusView.setText(text + (detail.isEmpty() ? "" : "  ·  " + detail));
+            rootStatusView.setTextColor(color);
+        });
+    }
+
+    private static String contextOf(String out) {
+        int i = out.indexOf("context=");
+        if (i < 0)
+            return "";
+        String s = out.substring(i + 8).trim();
+        int end = s.indexOf('\n');
+        if (end >= 0)
+            s = s.substring(0, end);
+        int sp = s.indexOf(' ');
+        if (sp >= 0)
+            s = s.substring(0, sp);
+        return s.trim();
     }
 
     private void requestOneClick() {
@@ -718,6 +863,7 @@ public class MainActivity extends Activity {
             } finally {
                 exportLogToSdcard();
                 endJob(js);
+                checkRootStatus();
             }
         }, "timeroot-oneclick").start();
     }
@@ -855,6 +1001,7 @@ public class MainActivity extends Activity {
                 log(t("清理失敗：", "Clean failed: ") + e);
             } finally {
                 endJob(js);
+                checkRootStatus();
             }
         }, "timeroot-clean").start();
     }
@@ -1209,22 +1356,22 @@ public class MainActivity extends Activity {
             }
             String line = logLines.get(position);
             tv.setText(line);
-            int color = 0xFFB8C7E0;
+            int color = LOG_TEXT;
             String u = line.toUpperCase(Locale.US);
             if (u.contains("FAIL") || u.contains("ERROR") || u.contains("MISMATCH")
                     || u.contains("ABORT") || u.contains("[-]")
                     || line.contains("失敗") || line.contains("錯誤")
                     || line.contains("不符") || line.contains("已中止")
                     || line.contains("無法")) {
-                color = 0xFFFF8A8A;
+                color = LOG_ERROR;
             } else if (u.contains("DONE") || u.contains("COMPLETE")
                     || u.contains("KSU_CHAIN_OK") || u.contains("SU -C ID")
                     || u.contains("GRANTED") || u.contains("READY")
                     || line.contains("完成") || line.contains("已就緒")
                     || line.contains("已授予") || line.contains("已開啟")) {
-                color = 0xFF7FE7B8;
-            } else if (u.contains("[+]") || u.contains("===")) {
-                color = 0xFF9CC1FF;
+                color = LOG_SUCCESS;
+            } else if (u.contains("[+]" ) || u.contains("===")) {
+                color = LOG_HIGHLIGHT;
             }
             tv.setTextColor(color);
             return tv;

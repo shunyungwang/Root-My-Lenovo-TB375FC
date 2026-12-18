@@ -32,14 +32,14 @@ Kernel offsets derived from `boot.img`:
 
 ## APK
 
-Download the APK from the **Releases** page: `TimerRoot-TB375FC-v1.0.apk`
+Download the APK from the **Releases** page: `TimerRoot-TB375FC-v1.1.apk`
 
 - Package: `com.shunyung.cve98260`
-- App name: `TimerRoot` (version 1.0)
+- App name: `TimerRoot` (version 1.1)
 - Interface language: Traditional Chinese by default; English toggle in the
   top-right corner
-- UI: dark card layout with status card, SU manager selector, primary action
-  button, and live log
+- UI: light paper-style layout with status card, root status, SU manager
+  selector, primary action button, and live log
 - After root succeeds, the selected SU manager opens automatically
 
 ## SU manager support
@@ -67,7 +67,7 @@ SELinux enforcing, and open the selected manager.
 
 1. Install and start Shizuku (ADB or wireless debugging authorization).
 2. Install any supported SU manager APK.
-3. Install `TimerRoot-TB375FC-v1.0.apk`.
+3. Install `TimerRoot-TB375FC-v1.1.apk`.
 4. Open TimerRoot, choose a manager (or keep "Auto-detect"), and tap
    "One-Tap Root".
 5. After granting Shizuku permission, the flow deploys assets, elevates
@@ -81,7 +81,7 @@ On Windows Git Bash:
 bash build_apk.sh
 ```
 
-Output: `dist/TimerRoot-TB375FC-v1.0.apk`
+Output: `dist/TimerRoot-TB375FC-v1.1.apk`
 
 Requirements:
 

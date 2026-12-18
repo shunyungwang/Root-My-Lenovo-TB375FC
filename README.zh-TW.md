@@ -30,12 +30,12 @@
 
 ## APK
 
-請從 **Releases** 頁面下載：`TimerRoot-TB375FC-v1.0.apk`
+請從 **Releases** 頁面下載：`TimerRoot-TB375FC-v1.1.apk`
 
 - 套件：`com.shunyung.cve98260`
-- 應用程式名稱：`TimerRoot`（版本 1.0）
+- 應用程式名稱：`TimerRoot`（版本 1.1）
 - 介面語言：預設繁體中文，右上角可切換英文
-- 介面：深色卡片式設計，含狀態卡、SU 管理器選單、主要按鈕與即時日誌
+- 介面：淺色紙張風格，含狀態卡、Root 狀態、SU 管理器選單、主要按鈕與即時日誌
 - Root 成功後自動開啟所選的 SU 管理器
 
 ## SU 管理器支援
@@ -61,7 +61,7 @@ SELinux Enforcing，再開啟所選管理器。
 
 1. 安裝並啟動 Shizuku（ADB 或無線偵錯授權）。
 2. 安裝任一支援的 SU 管理器 APK。
-3. 安裝 `TimerRoot-TB375FC-v1.0.apk`。
+3. 安裝 `TimerRoot-TB375FC-v1.1.apk`。
 4. 開啟 TimerRoot，選擇管理器（或維持「自動偵測」），按「一鍵 Root」。
 5. 授權 Shizuku 後，流程會自動部署資產、提權、載入模組並開啟管理器。
 
@@ -73,7 +73,7 @@ SELinux Enforcing，再開啟所選管理器。
 bash build_apk.sh
 ```
 
-輸出：`dist/TimerRoot-TB375FC-v1.0.apk`
+輸出：`dist/TimerRoot-TB375FC-v1.1.apk`
 
 需求：
 

@@ -6,8 +6,8 @@
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.shunyung.cve98260"
-    android:versionCode="1"
-    android:versionName="1.0">
+    android:versionCode="2"
+    android:versionName="1.1">
 
     <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="37" />
 
@@ -49,7 +49,7 @@
         android:extractNativeLibs="true"
         android:label="TimerRoot"
         android:icon="@mipmap/ic_launcher"
-        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+        android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
 
         <meta-data android:name="author" android:value="Shunyung Wang" />
         <meta-data android:name="x_repository" android:value="TimeRoot-TB375FC" />
