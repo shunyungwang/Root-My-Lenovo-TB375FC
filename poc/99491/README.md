@@ -39,8 +39,10 @@ exploit prints `ROOT FAIL` and exits before touching the kernel.
 
 ## Status
 
-Verified on a Lenovo TB375FC device through the Root My Lenovo app: both
-CVE-2026-98260 and CVE-2026-99491 root flows complete successfully.
+Verification status is read from the active kernel profile (`verified_98260`
+and `verified_99491`). The bundled Lenovo Tab Plus (TB375FC) profile sets
+both flags to 1, so the app shows both CVE-2026-98260 and CVE-2026-99491 as
+verified for that profile.
 
 ## Rebuilding `exp.c`
 

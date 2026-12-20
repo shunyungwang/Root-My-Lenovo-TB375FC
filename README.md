@@ -2,13 +2,16 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md)
 
-One-tap root APK for the Lenovo Tab Plus (TB375FC) running the kernel built
-from the target `boot.img`. It offers two exploits:
+One-tap root APK for supported Lenovo kernels. Each kernel profile defines
+the device, target kernel, supported exploits, and per-exploit verification
+status shown in the app and in the About dialog.
 
-- **CVE-2026-98260** — Linux kernel POSIX CPU timer use-after-free (verified
-  flow from v1.x).
-- **CVE-2026-99491** — Wacom HID use-after-free (new in 2.0.0, verified on
-  Lenovo TB375FC).
+The bundled profile targets the Lenovo Tab Plus (TB375FC) running the kernel
+built from the target `boot.img`. It offers two exploits:
+
+- **CVE-2026-98260** — Linux kernel POSIX CPU timer use-after-free (v1.x
+  flow).
+- **CVE-2026-99491** — Wacom HID use-after-free (new in 2.0.0).
 
 Both exploits use the Lenovo root method: extract `ksud` and the kernel
 module from an installed KernelSU-family manager, patch the module for this
@@ -94,13 +97,27 @@ All offset keys above are required (non-zero), except `addr_kdp_enable` and
 ignored. Modules and `ksud` are still extracted from the installed SU manager
 APK, so they do not need per-profile names.
 
+The app reads the device name and verification flags from the active profile.
+The About dialog shows `Device` from `device=`, the target kernel, and the
+same per-exploit status labels used elsewhere in the app: `verified`
+(`verified_98260=1` or `verified_99491=1`), `unverified` (`verified_*=0`),
+`not in profile`, or `kernel not supported`. The bundled profile sets
+`device=Lenovo Tab Plus (TB375FC)` and marks both exploits verified
+(`verified_98260=1`, `verified_99491=1`).
+
+See the profile guide ([English](docs/PROFILE_GUIDE.md) |
+[繁體中文](docs/PROFILE_GUIDE.zh-TW.md)) for step-by-step instructions on
+deriving the offsets and symbol table from a new `boot.img`, and the
+template ([English](docs/profile-template.profile) |
+[繁體中文](docs/profile-template.zh-TW.profile)) for a commented example.
+
 ## APK
 
 Download the APK from the **Releases** page:
-[RootMyLenovo-TB375FC-v2.1.1.apk](https://github.com/shunyungwang/Root-My-Lenovo-TB375FC/releases/latest)
+[RootMyLenovo-TB375FC-v2.2.0.apk](https://github.com/shunyungwang/Root-My-Lenovo-TB375FC/releases/latest)
 
 - Package: `com.shunyung.rootmylenovo.tb375fc`
-- App name: `Root My Lenovo` (version 2.1.1)
+- App name: `Root My Lenovo` (version 2.2.0)
 - Interface language: English by default; Traditional Chinese toggle in the
   top-right corner
 - UI: dark layout (status card with Root and Shizuku status, exploit
@@ -108,7 +125,8 @@ Download the APK from the **Releases** page:
   Log, live log panel)
 - After root succeeds, the selected SU manager opens automatically
 
-Both exploits are verified on a Lenovo TB375FC running the supported kernel.
+The About dialog shows the device and verification status from the active
+profile (see Kernel profiles).
 
 ## SU manager support
 
@@ -144,7 +162,7 @@ module load:
 
 1. Install and start Shizuku (ADB or wireless debugging authorization).
 2. Install any supported SU manager APK.
-3. Install `RootMyLenovo-TB375FC-v2.1.1.apk`.
+3. Install `RootMyLenovo-TB375FC-v2.2.0.apk`.
 4. Open Root My Lenovo, choose an exploit and a manager (or keep
    "Auto-detect"), and tap "One-Tap Root".
 5. After granting Shizuku permission, the flow deploys assets, elevates
@@ -158,7 +176,19 @@ On Windows Git Bash:
 bash build_apk.sh
 ```
 
-Output: `dist/RootMyLenovo-TB375FC-v2.1.1.apk`
+Output: `dist/RootMyLenovo-TB375FC-v2.2.0.apk`
+
+Version references are kept in sync by `tools/version.py`:
+
+```bash
+python tools/version.py check
+python tools/version.py bump <x.y.z>
+```
+
+`check` verifies `app/AndroidManifest.xml`, `MainActivity.java`,
+`build_apk.sh`, both READMEs and `CHANGELOG.md`. `bump` updates all five
+version locations, increments `versionCode`, and adds a `CHANGELOG.md`
+section for the new version.
 
 Requirements:
 

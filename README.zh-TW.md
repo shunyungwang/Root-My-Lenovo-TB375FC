@@ -2,13 +2,15 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md)
 
-適用於 Lenovo Tab Plus（TB375FC）目標 `boot.img` 核心的 Android 一鍵 Root
-APK，提供兩種漏洞：
+適用於支援之 Lenovo 核心的 Android 一鍵 Root APK。每個核心設定檔定義裝置、
+目標核心、支援的漏洞，以及 App 與「關於」對話框顯示的各漏洞驗證狀態。
+
+內建設定檔的目標為 Lenovo Tab Plus（TB375FC）目標 `boot.img` 核心，提供兩種
+漏洞：
 
 - **CVE-2026-98260** — Linux kernel POSIX CPU timer use-after-free（v1.x
-  已驗證流程）。
-- **CVE-2026-99491** — Wacom HID use-after-free（2.0.0 新增，已在 Lenovo
-  TB375FC 實機驗證）。
+  流程）。
+- **CVE-2026-99491** — Wacom HID use-after-free（2.0.0 新增）。
 
 兩種漏洞都沿用 Lenovo 的 Root 取得方式：從已安裝的 KernelSU 系列管理器
 APK 取出 `ksud` 與核心模組，為本次開機修補模組，以
@@ -89,19 +91,30 @@ release 與 `uname -r` 不符，兩種漏洞都會拒絕執行（98260 的 prech
 `cred_cap_eff`。未知欄位會被忽略。模組與 `ksud` 仍從已安裝的 SU 管理器
 APK 抽取，不需要在設定檔寫名稱。
 
+App 會從使用中的設定檔讀取裝置名稱與驗證旗標。「關於」對話框顯示的
+`裝置` 來自 `device=`，並顯示目標核心與 App 其他位置一致使用的各漏洞狀態：
+「已實機驗證」（`verified_98260=1` 或 `verified_99491=1`）、「未實機驗證」
+（`verified_*=0`）、「此設定檔不支援」或「不支援目前核心」。內建設定檔設定
+`device=Lenovo Tab Plus (TB375FC)`，並將兩種漏洞標記為已實機驗證
+（`verified_98260=1`、`verified_99491=1`）。
+
+從新的 `boot.img` 取得偏移與符號表的完整步驟見設定檔指南（[English](docs/PROFILE_GUIDE.md) |
+[繁體中文](docs/PROFILE_GUIDE.zh-TW.md)），含註解的範例設定檔見範本（[English](docs/profile-template.profile) |
+[繁體中文](docs/profile-template.zh-TW.profile)）。
+
 ## APK
 
 請從 **Releases** 頁面下載：
-[RootMyLenovo-TB375FC-v2.1.1.apk](https://github.com/shunyungwang/Root-My-Lenovo-TB375FC/releases/latest)
+[RootMyLenovo-TB375FC-v2.2.0.apk](https://github.com/shunyungwang/Root-My-Lenovo-TB375FC/releases/latest)
 
 - 套件：`com.shunyung.rootmylenovo.tb375fc`
-- 應用程式名稱：`Root My Lenovo`（版本 2.1.1）
+- 應用程式名稱：`Root My Lenovo`（版本 2.2.0）
 - 介面語言：預設英文，右上角可切換繁體中文
 - 介面：深色版面，含狀態卡（Root 狀態、Shizuku 狀態）、漏洞選單、SU
   管理器選單、主要按鈕、清理／匯出日誌與即時日誌面板
 - Root 成功後自動開啟所選的 SU 管理器
 
-兩種漏洞皆已在搭載支援核心的 Lenovo TB375FC 實機驗證可用。
+「關於」對話框顯示的裝置與驗證狀態來自使用中的設定檔（見「核心設定檔」）。
 
 ## SU 管理器支援
 
@@ -134,7 +147,7 @@ SELinux Enforcing，再開啟所選管理器。
 
 1. 安裝並啟動 Shizuku（ADB 或無線偵錯授權）。
 2. 安裝任一支援的 SU 管理器 APK。
-3. 安裝 `RootMyLenovo-TB375FC-v2.1.1.apk`。
+3. 安裝 `RootMyLenovo-TB375FC-v2.2.0.apk`。
 4. 開啟 Root My Lenovo，選擇漏洞與管理器（或維持「自動偵測」），按
    「一鍵 Root」。
 5. 授權 Shizuku 後，流程會自動部署資產、提權、載入模組並開啟管理器。
@@ -147,7 +160,18 @@ SELinux Enforcing，再開啟所選管理器。
 bash build_apk.sh
 ```
 
-輸出：`dist/RootMyLenovo-TB375FC-v2.1.1.apk`
+輸出：`dist/RootMyLenovo-TB375FC-v2.2.0.apk`
+
+版本號由 `tools/version.py` 保持一致：
+
+```bash
+python tools/version.py check
+python tools/version.py bump <x.y.z>
+```
+
+`check` 會檢查 `app/AndroidManifest.xml`、`MainActivity.java`、
+`build_apk.sh`、兩份 README 與 `CHANGELOG.md`。`bump` 會更新五處版本
+位置、遞增 `versionCode`，並在 `CHANGELOG.md` 加入新版本的區段。
 
 需求：
 

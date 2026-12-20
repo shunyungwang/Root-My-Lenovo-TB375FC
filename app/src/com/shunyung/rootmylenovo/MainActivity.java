@@ -68,7 +68,7 @@ import rikka.shizuku.ShizukuBinderWrapper;
 public class MainActivity extends Activity {
     private static final String TAG = "RootMyLenovo";
     private static final String APP_NAME = "Root My Lenovo";
-    private static final String VERSION = "2.1.1";
+    private static final String VERSION = "2.2.0";
     private static final String AUTHOR = "Shunyung Wang";
     private static final String REPO = "Root-My-Lenovo-TB375FC";
     private static final String PROFILE_DIR = "profiles";
@@ -78,8 +78,7 @@ public class MainActivity extends Activity {
     private static final String PREF_EXPLOIT = "exploit";
     private static final String PREF_MANAGER = "manager";
     private static final String[] BASE_ASSETS = {
-            "magicroot", "cve99491", "run.sh", "clean.sh", "root_stage.sh",
-            "boot-info.txt"
+            "magicroot", "cve99491", "run.sh", "clean.sh", "root_stage.sh"
     };
     private static final String[] EXPLOIT_MODES = {"98260", "99491"};
     private static final String[] MANAGER_NAMES = {
@@ -687,7 +686,7 @@ public class MainActivity extends Activity {
         if (!activeProfile.hasExploit(exploit))
             return t("此設定檔不支援", "not in profile");
         return activeProfile.verified(exploit)
-                ? t("已驗證", "verified")
+                ? t("已實機驗證", "verified")
                 : t("未實機驗證", "unverified");
     }
 
@@ -708,8 +707,17 @@ public class MainActivity extends Activity {
         return sb.toString();
     }
 
+    private String deviceText() {
+        if (activeProfile == null)
+            return t("無（目前核心不支援）", "none (kernel not supported)");
+        if (activeProfile.device != null && !activeProfile.device.isEmpty())
+            return activeProfile.device;
+        return activeProfile.label();
+    }
+
     private String profileInfoText() {
         StringBuilder sb = new StringBuilder();
+        sb.append(t("裝置：", "Device: ")).append(deviceText()).append("\n");
         sb.append(t("目前核心：", "Current kernel: ")).append(runningKernel).append("\n");
         if (profilesError != null)
             sb.append(t("設定檔錯誤：", "Profile error: ")).append(profilesError).append("\n");
@@ -809,19 +817,16 @@ public class MainActivity extends Activity {
                 .setMessage(APP_NAME + " v" + VERSION + "\n"
                         + t("作者：", "Author: ") + AUTHOR + "\n"
                         + t("倉庫：", "Repository: ") + REPO + "\n\n"
-                        + t("裝置：Lenovo Tab Plus（TB375FC）\n", "Device: Lenovo Tab Plus (TB375FC)\n")
                         + profileInfoText() + "\n\n"
                         + "CVE-2026-98260 — Linux kernel POSIX CPU timer use-after-free.\n"
                         + "CVE-2026-99491 — Wacom HID use-after-free.\n\n"
                         + t("支援管理器：KernelSU、KernelSU Next、FinaSU、BakaSU／ReSukiSU、"
                                 + "SukiSU Ultra、YukiSU、SukiSU Nova。\n"
-                                + "Root 方式沿用 Lenovo 的 KernelSU 模組載入與 ksud 安裝流程。\n"
-                                + "CVE-2026-99491 為移植版，已在 Lenovo TB375FC 實機驗證可用。\n\n"
+                                + "Root 方式沿用 Lenovo 的 KernelSU 模組載入與 ksud 安裝流程。\n\n"
                                 + "僅供在自己的裝置上測試與研究。",
                         "Supported managers: KernelSU, KernelSU Next, FinaSU, BakaSU/ReSukiSU, "
                                 + "SukiSU Ultra, YukiSU, SukiSU Nova.\n"
-                                + "Root uses the Lenovo KernelSU module load + ksud install flow.\n"
-                                + "CVE-2026-99491 is a port and is verified on the Lenovo TB375FC.\n\n"
+                                + "Root uses the Lenovo KernelSU module load + ksud install flow.\n\n"
                                 + "For testing and research on devices you own."))
                 .setPositiveButton(t("關閉", "Close"), null)
                 .show();

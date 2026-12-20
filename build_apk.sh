@@ -31,7 +31,7 @@ KEYSTORE=${KEYSTORE:-$ROOT/.build/shunyung.keystore}
 KS_ALIAS=${KS_ALIAS:-shunyung}
 KS_PASS=${KS_PASS:-android}
 KEY_PASS=${KEY_PASS:-android}
-OUT=${OUT:-$ROOT/dist/RootMyLenovo-TB375FC-v2.1.1.apk}
+OUT=${OUT:-$ROOT/dist/RootMyLenovo-TB375FC-v2.2.0.apk}
 
 WIN_ANDROID_JAR=$(cygpath -m "$ANDROID_JAR")
 WIN_DEPS=$(cygpath -m "$DEPS")
