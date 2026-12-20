@@ -140,12 +140,12 @@ bash build_apk.sh
 
 - [woshigenm/CVE-2026-98260](https://github.com/woshigenm/CVE-2026-98260) —
   原始 CVE-2026-98260 提權流程、App 骨架與建置結構（MIT）。
-- [jonrazta89/1Root-S26](https://github.com/jonrazta89/1Root-S26)（CVE-2026-99491
-  PoC/EXP、kcmp hold 與 endgame 設計）— MIT。
 - [woshigenm/CVE-2026-99491](https://github.com/woshigenm/CVE-2026-99491) —
   CVE-2026-99491 PoC/EXP 與 Linux 5.15 參考流程（GPL-2.0，見
   `licenses/CVE-2026-99491-GPL-2.0.txt`）。本倉庫 `poc/99491/` 原始碼以
   GPL-2.0 散布。
+- [jonrazta89/1Root-S26](https://github.com/jonrazta89/1Root-S26)（CVE-2026-99491
+  PoC/EXP、kcmp hold 與 endgame 設計）— MIT。
 - [kpgc10kai/Shark-en](https://github.com/kpgc10kai/Shark-en) payload 符號表與
   上游符號表 — 用於建立 `ko-syms` 符號名稱集合。
 - [Shizuku](https://github.com/RikkaApps/Shizuku)（RikkaApps）— shell 執行 API。

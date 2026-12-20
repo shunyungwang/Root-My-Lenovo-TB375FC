@@ -148,12 +148,12 @@ builds `libmagicroot.so`, `magicroot` and the static PIE `cve99491` from
 
 - [woshigenm/CVE-2026-98260](https://github.com/woshigenm/CVE-2026-98260) —
   original CVE-2026-98260 exploit flow, app skeleton, and build layout (MIT).
-- [jonrazta89/1Root-S26](https://github.com/jonrazta89/1Root-S26) (CVE-2026-99491
-  PoC/EXP, kcmp hold and endgame design) — MIT.
 - [woshigenm/CVE-2026-99491](https://github.com/woshigenm/CVE-2026-99491) —
   CVE-2026-99491 PoC/EXP and Linux 5.15 reference flow (GPL-2.0; see
   `licenses/CVE-2026-99491-GPL-2.0.txt`). The `poc/99491/` sources in this
   repository are distributed under GPL-2.0.
+- [jonrazta89/1Root-S26](https://github.com/jonrazta89/1Root-S26) (CVE-2026-99491
+  PoC/EXP, kcmp hold and endgame design) — MIT.
 - [kpgc10kai/Shark-en](https://github.com/kpgc10kai/Shark-en) payload symbol
   tables and upstream symbol tables used to seed the `ko-syms` table name set.
 - [Shizuku](https://github.com/RikkaApps/Shizuku) by RikkaApps — shell
