@@ -33,7 +33,7 @@ end = src.index("    private static final int REQ_SHIZUKU = 1001;\n") + len(
     "    private static final int REQ_SHIZUKU = 1001;\n")
 src = src[:start] + r'''    private static final String TAG = "RootMyLenovo";
     private static final String APP_NAME = "Root My Lenovo";
-    private static final String VERSION = "2.1.0";
+    private static final String VERSION = "2.1.1";
     private static final String AUTHOR = "Shunyung Wang";
     private static final String REPO = "Root-My-Lenovo-TB375FC";
     private static final String TARGET_KERNEL =

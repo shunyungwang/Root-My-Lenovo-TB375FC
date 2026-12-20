@@ -92,10 +92,10 @@ APK 抽取，不需要在設定檔寫名稱。
 ## APK
 
 請從 **Releases** 頁面下載：
-[RootMyLenovo-TB375FC-v2.1.0.apk](https://github.com/shunyungwang/Root-My-Lenovo-TB375FC/releases/latest)
+[RootMyLenovo-TB375FC-v2.1.1.apk](https://github.com/shunyungwang/Root-My-Lenovo-TB375FC/releases/latest)
 
 - 套件：`com.shunyung.rootmylenovo.tb375fc`
-- 應用程式名稱：`Root My Lenovo`（版本 2.1.0）
+- 應用程式名稱：`Root My Lenovo`（版本 2.1.1）
 - 介面語言：預設繁體中文，右上角可切換英文
 - 介面：深色版面，含狀態卡（Root 狀態、Shizuku 狀態）、漏洞選單、SU
   管理器選單、主要按鈕、清理／匯出日誌與即時日誌面板
@@ -134,7 +134,7 @@ SELinux Enforcing，再開啟所選管理器。
 
 1. 安裝並啟動 Shizuku（ADB 或無線偵錯授權）。
 2. 安裝任一支援的 SU 管理器 APK。
-3. 安裝 `RootMyLenovo-TB375FC-v2.1.0.apk`。
+3. 安裝 `RootMyLenovo-TB375FC-v2.1.1.apk`。
 4. 開啟 Root My Lenovo，選擇漏洞與管理器（或維持「自動偵測」），按
    「一鍵 Root」。
 5. 授權 Shizuku 後，流程會自動部署資產、提權、載入模組並開啟管理器。
@@ -147,7 +147,7 @@ SELinux Enforcing，再開啟所選管理器。
 bash build_apk.sh
 ```
 
-輸出：`dist/RootMyLenovo-TB375FC-v2.1.0.apk`
+輸出：`dist/RootMyLenovo-TB375FC-v2.1.1.apk`
 
 需求：
 
