@@ -1,11 +1,18 @@
-# TimerRoot
+# Root My Lenovo
 
 [English](README.md) | [繁體中文](README.zh-TW.md)
 
-One-tap root APK for Android devices running the kernel built from the target
-`boot.img`. It uses CVE-2026-98260 (Linux kernel POSIX CPU timer
-use-after-free) to load a KernelSU-family kernel module from an installed SU
-manager and open the manager app.
+One-tap root APK for the Lenovo Tab Plus (TB375FC) running the kernel built
+from the target `boot.img`. It offers two exploits:
+
+- **CVE-2026-98260** — Linux kernel POSIX CPU timer use-after-free (verified
+  flow from v1.x).
+- **CVE-2026-99491** — Wacom HID use-after-free (new in 2.0.0).
+
+Both exploits use the Lenovo root method: extract `ksud` and the kernel
+module from an installed KernelSU-family manager, patch the module for this
+boot, load it with `finit_module(..., "allow_shell=1")`, grant root, install
+the `ksud` userspace, restore SELinux enforcing and open the manager.
 
 ## Supported kernel
 
@@ -15,7 +22,7 @@ manager and open the manager app.
 - The kernel profile is derived from `boot.img`: reconstructed kallsyms,
   disassembled call sites, and confirmed structure offsets.
 
-Kernel offsets derived from `boot.img`:
+Kernel offsets derived from `boot.img` (CVE-2026-98260):
 
 | Item | Value |
 |---|---|
@@ -30,22 +37,43 @@ Kernel offsets derived from `boot.img`:
 | `struct cred` size / uid offset / cap_effective offset | `0xb0` / `+4` / `+0x38` |
 | `struct k_itimer` size / rb node offset / objects per order-1 slab | `0x108` / `+0x78` / 31 |
 
+Kernel constants derived from `boot.img` (CVE-2026-99491 port):
+
+| Item | Value |
+|---|---|
+| `input_allocate_device` kmalloc call-site return (slide leak) | `0xffffffc008a88600` |
+| `input_dev` kmalloc request / allocation size | `1608` / `2048` |
+| `prepare_creds` kmem_cache_alloc call-site return | `0xffffffc0080e4b4c` |
+| `struct cred` request / allocation size | `176` / `192` |
+| `struct signal_struct` size (kcmp hold target) | `704` |
+| `input_dev` evbit / swbit / swstate / num / max / vals offsets | `0x28` / `0xc8` / `0x1d0` / `0x5f0` / `0x5f4` / `0x5f8` |
+| `struct cred` uid / euid / fsuid offsets | `0x4` / `0x14` / `0x1c` |
+| `struct cred` cap_inh / prm / eff / bset / amb offsets | `0x28` / `0x30` / `0x38` / `0x40` / `0x48` |
+| `sysctl_perf_event_paranoid` (control store) | `0xffffffc00a02b3bc` |
+| `selinux_state` | `0xffffffc00a27c848` |
+| `kptr_restrict` | `0xffffffc00a03ce78` |
+
 ## APK
 
-Download the APK from the **Releases** page: `TimerRoot-TB375FC-v1.1.apk`
+Download the APK from the **Releases** page: `RootMyLenovo-TB375FC-v2.0.0.apk`
 
-- Package: `com.shunyung.cve98260`
-- App name: `TimerRoot` (version 1.1)
+- Package: `com.shunyung.rootmylenovo.tb375fc`
+- App name: `Root My Lenovo` (version 2.0.0)
 - Interface language: Traditional Chinese by default; English toggle in the
   top-right corner
-- UI: light paper-style layout with status card, root status, SU manager
-  selector, primary action button, and live log
+- UI: dark layout (status card with Root and Shizuku status, exploit
+  selector, SU manager selector, primary action button, Clean Up / Export
+  Log, live log panel)
 - After root succeeds, the selected SU manager opens automatically
+
+> CVE-2026-99491 on this kernel is a port of the 1Root-S26 exploit. It is
+> compiled and signed but has **not** been tested on a Lenovo TB375FC device.
+> Treat it as experimental: it may fail or panic the kernel.
 
 ## SU manager support
 
 The app includes a manager selector and can auto-detect or use a chosen
-manager:
+manager (both exploits use the same manager set):
 
 - KernelSU (`me.weishu.kernelsu`, `.pr`)
 - KernelSU Next (`com.rifsxd.ksunext`, `.pr`)
@@ -63,13 +91,22 @@ with the `boot.img` symbol table (`ko-syms-6.1.172-...txt`), load it with
 `finit_module(..., "allow_shell=1")`, install the `ksud` userspace, restore
 SELinux enforcing, and open the selected manager.
 
+The exploit selector chooses how root privileges are obtained before the
+module load:
+
+- `CVE-2026-98260`: POSIX CPU timer UAF flow (v1.x).
+- `CVE-2026-99491`: Wacom HID UAF flow. Leaks the KASLR slide from the
+  `input_allocate_device` kmalloc trace, freezes a victim in `execve` with
+  `kcmp`, overwrites the victim's `struct cred` capability fields with the
+  fake `input_dev` report, and the cap-check child loads the patched module.
+
 ## Usage
 
 1. Install and start Shizuku (ADB or wireless debugging authorization).
 2. Install any supported SU manager APK.
-3. Install `TimerRoot-TB375FC-v1.1.apk`.
-4. Open TimerRoot, choose a manager (or keep "Auto-detect"), and tap
-   "One-Tap Root".
+3. Install `RootMyLenovo-TB375FC-v2.0.0.apk`.
+4. Open Root My Lenovo, choose an exploit and a manager (or keep
+   "Auto-detect"), and tap "One-Tap Root".
 5. After granting Shizuku permission, the flow deploys assets, elevates
    privileges, loads the module, and opens the manager automatically.
 
@@ -81,7 +118,7 @@ On Windows Git Bash:
 bash build_apk.sh
 ```
 
-Output: `dist/TimerRoot-TB375FC-v1.1.apk`
+Output: `dist/RootMyLenovo-TB375FC-v2.0.0.apk`
 
 Requirements:
 
@@ -93,22 +130,31 @@ Requirements:
 
 Set `SDK` or `ANDROID_NDK_HOME` if your SDK/NDK are not in the default
 locations. The build script creates a local signing key at
-`.build/shunyung.keystore` if one does not exist.
+`.build/shunyung.keystore` if one does not exist. `app/native/build_native.sh`
+builds `libmagicroot.so`, `magicroot` and the static PIE `cve99491` from
+`poc/99491/src/`.
 
 ## Notes
 
 - Only kernels with `uname -r` equal to
   `6.1.172-android14-11-g1c369adfa332-ab16037590` are supported. Other kernels
-  are rejected by the app and by `run.sh`.
+  are rejected by the app and by the exploit.
 - Keep a copy of the stock `boot.img` and evaluate the risk before use.
 - Some kernel configurations (for example 16 KiB page size or a different
   `k_itimer` slab layout) make the tool stop safely instead of forcing root.
+- The 99491 exploit requires `/dev/uhid` and tracefs access for the shell
+  user. If SELinux or device policy denies that access on your build, the
+  exploit stops before writing memory.
 - Use only on devices you own or are authorized to test.
 
-## Credits
+## Credits and licenses
 
 - [woshigenm/CVE-2026-98260](https://github.com/woshigenm/CVE-2026-98260) —
   original CVE-2026-98260 exploit flow, app skeleton, and build layout (MIT).
+- `1Root-S26` (CVE-2026-99491 PoC/EXP, kcmp hold and endgame design) — MIT.
+- `woshigenm/CVE-2026-99491` — CVE-2026-99491 PoC/EXP and Linux 5.15 reference
+  flow (GPL-2.0; see `licenses/GPL-2.0.txt`). The `poc/99491/` sources in this
+  repository are distributed under GPL-2.0.
 - `kpgc10kai/Shark-en` payload symbol tables and upstream symbol tables used
   to seed the `ko-syms` table name set.
 - [Shizuku](https://github.com/RikkaApps/Shizuku) by RikkaApps — shell
@@ -121,3 +167,5 @@ locations. The build script creates a local signing key at
   [YukiSU](https://github.com/Rouyashiki/YukiSU), and
   [SukiSU Nova](https://github.com/SukiSU-Nova/SukiSU-Nova) — SU managers,
   `ksud`, and kernel modules.
+
+See `THIRD_PARTY_NOTICES.md` for details.

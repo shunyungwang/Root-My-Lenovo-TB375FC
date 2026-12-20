@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  TimerRoot — CVE-2026-98260 One-Tap Root (TimeRoot-TB375FC)
+  Root My Lenovo — CVE-2026-98260 / CVE-2026-99491 One-Tap Root (Lenovo TB375FC)
   Author: Shunyung Wang
   Based on the MIT-licensed CVE-2026-98260 app by woshigenm.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.shunyung.cve98260"
-    android:versionCode="2"
-    android:versionName="1.1">
+    package="com.shunyung.rootmylenovo.tb375fc"
+    android:versionCode="3"
+    android:versionName="2.0.0">
 
     <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="37" />
 
@@ -47,19 +47,19 @@
     <application
         android:allowBackup="false"
         android:extractNativeLibs="true"
-        android:label="TimerRoot"
+        android:label="Root My Lenovo"
         android:icon="@mipmap/ic_launcher"
-        android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
 
         <meta-data android:name="author" android:value="Shunyung Wang" />
-        <meta-data android:name="x_repository" android:value="TimeRoot-TB375FC" />
-        <meta-data android:name="x_cve" android:value="CVE-2026-98260" />
+        <meta-data android:name="x_repository" android:value="Root-My-Lenovo-TB375FC" />
+        <meta-data android:name="x_cve" android:value="CVE-2026-98260,CVE-2026-99491" />
         <meta-data android:name="x_kernel_profile"
             android:value="6.1.172-android14-11-g1c369adfa332-ab16037590" />
 
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
-            android:authorities="com.shunyung.cve98260.shizuku"
+            android:authorities="com.shunyung.rootmylenovo.tb375fc.shizuku"
             android:enabled="true"
             android:exported="true"
             android:multiprocess="false" />
@@ -70,7 +70,7 @@
 
         <activity
             android:name=".MainActivity"
-            android:label="TimerRoot"
+            android:label="Root My Lenovo"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
             android:exported="true">
             <intent-filter>

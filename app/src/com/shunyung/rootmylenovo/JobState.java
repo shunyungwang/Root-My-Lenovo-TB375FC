@@ -4,7 +4,7 @@
  * Adapted by Shunyung Wang, 2026.
  */
 
-package com.shunyung.cve98260;
+package com.shunyung.rootmylenovo;
 
 /**
  * Process-wide state for the one long-running job the UI is allowed to own.

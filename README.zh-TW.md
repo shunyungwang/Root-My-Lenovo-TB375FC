@@ -1,10 +1,18 @@
-# TimerRoot
+# Root My Lenovo
 
 [English](README.md) | [繁體中文](README.zh-TW.md)
 
-適用於目標 `boot.img` 核心的 Android 一鍵 Root APK。透過 CVE-2026-98260
-（Linux kernel POSIX CPU timer use-after-free），從已安裝的 KernelSU 系列
-管理器 APK 取出核心模組並載入，完成後自動開啟管理器。
+適用於 Lenovo Tab Plus（TB375FC）目標 `boot.img` 核心的 Android 一鍵 Root
+APK，提供兩種漏洞：
+
+- **CVE-2026-98260** — Linux kernel POSIX CPU timer use-after-free（v1.x
+  已驗證流程）。
+- **CVE-2026-99491** — Wacom HID use-after-free（2.0.0 新增）。
+
+兩種漏洞都沿用 Lenovo 的 Root 取得方式：從已安裝的 KernelSU 系列管理器
+APK 取出 `ksud` 與核心模組，為本次開機修補模組，以
+`finit_module(..., "allow_shell=1")` 載入，取得 root、安裝 `ksud`
+使用者空間、還原 SELinux Enforcing，再開啟管理器。
 
 ## 支援核心
 
@@ -13,7 +21,7 @@
   `368ce817cc24fe3cc5f3a4f3dd1c2daa65b43eef20a7516cbdbb785f85ce5e4a`）
 - 核心剖面由 `boot.img` 推導：還原 kallsyms、反組譯呼叫點、確認結構偏移。
 
-由 `boot.img` 取得的偏移：
+由 `boot.img` 取得的偏移（CVE-2026-98260）：
 
 | 項目 | 值 |
 |---|---|
@@ -28,19 +36,40 @@
 | `struct cred` 大小 / uid 偏移 / cap_effective 偏移 | `0xb0` / `+4` / `+0x38` |
 | `struct k_itimer` 大小 / rb node 偏移 / 每個 order-1 slab 物件數 | `0x108` / `+0x78` / 31 |
 
+由 `boot.img` 取得的常數（CVE-2026-99491 移植）：
+
+| 項目 | 值 |
+|---|---|
+| `input_allocate_device` kmalloc 呼叫點回傳位址（slide 洩漏） | `0xffffffc008a88600` |
+| `input_dev` kmalloc 請求 / 配置大小 | `1608` / `2048` |
+| `prepare_creds` kmem_cache_alloc 呼叫點回傳位址 | `0xffffffc0080e4b4c` |
+| `struct cred` 請求 / 配置大小 | `176` / `192` |
+| `struct signal_struct` 大小（kcmp 凍結目標） | `704` |
+| `input_dev` evbit / swbit / swstate / num / max / vals 偏移 | `0x28` / `0xc8` / `0x1d0` / `0x5f0` / `0x5f4` / `0x5f8` |
+| `struct cred` uid / euid / fsuid 偏移 | `0x4` / `0x14` / `0x1c` |
+| `struct cred` cap_inh / prm / eff / bset / amb 偏移 | `0x28` / `0x30` / `0x38` / `0x40` / `0x48` |
+| `sysctl_perf_event_paranoid`（控制寫入） | `0xffffffc00a02b3bc` |
+| `selinux_state` | `0xffffffc00a27c848` |
+| `kptr_restrict` | `0xffffffc00a03ce78` |
+
 ## APK
 
-請從 **Releases** 頁面下載：`TimerRoot-TB375FC-v1.1.apk`
+請從 **Releases** 頁面下載：`RootMyLenovo-TB375FC-v2.0.0.apk`
 
-- 套件：`com.shunyung.cve98260`
-- 應用程式名稱：`TimerRoot`（版本 1.1）
+- 套件：`com.shunyung.rootmylenovo.tb375fc`
+- 應用程式名稱：`Root My Lenovo`（版本 2.0.0）
 - 介面語言：預設繁體中文，右上角可切換英文
-- 介面：淺色紙張風格，含狀態卡、Root 狀態、SU 管理器選單、主要按鈕與即時日誌
+- 介面：深色版面，含狀態卡（Root 狀態、Shizuku 狀態）、漏洞選單、SU
+  管理器選單、主要按鈕、清理／匯出日誌與即時日誌面板
 - Root 成功後自動開啟所選的 SU 管理器
+
+> CVE-2026-99491 在此核心是 1Root-S26 漏洞的移植版，已編譯並簽章，但
+> **尚未**在 Lenovo TB375FC 實機驗證。請視為實驗功能：可能失敗或造成核心
+> panic。
 
 ## SU 管理器支援
 
-App 內建管理器選單，可自動偵測或手動選擇：
+App 內建管理器選單，可自動偵測或手動選擇（兩種漏洞使用相同的管理器）：
 
 - KernelSU（`me.weishu.kernelsu`、`.pr`）
 - KernelSU Next（`com.rifsxd.ksunext`、`.pr`）
@@ -57,12 +86,21 @@ SukiSU 隨機命名的最大 `lib*.so`），以 `ksud debug extract-binary` 取�
 `finit_module(..., "allow_shell=1")` 載入，安裝 `ksud` 使用者空間、還原
 SELinux Enforcing，再開啟所選管理器。
 
+漏洞選單決定載入模組前取得權限的方式：
+
+- `CVE-2026-98260`：POSIX CPU timer UAF 流程（v1.x）。
+- `CVE-2026-99491`：Wacom HID UAF 流程。從 `input_allocate_device` 的
+  kmalloc trace 洩漏 KASLR slide，以 `kcmp` 凍結正在 `execve` 的 victim，
+  用偽造的 `input_dev` 報告覆寫 victim 的 `struct cred` 能力欄位，接著由
+  cap 檢查子程序載入已修補的模組。
+
 ## 使用方式
 
 1. 安裝並啟動 Shizuku（ADB 或無線偵錯授權）。
 2. 安裝任一支援的 SU 管理器 APK。
-3. 安裝 `TimerRoot-TB375FC-v1.1.apk`。
-4. 開啟 TimerRoot，選擇管理器（或維持「自動偵測」），按「一鍵 Root」。
+3. 安裝 `RootMyLenovo-TB375FC-v2.0.0.apk`。
+4. 開啟 Root My Lenovo，選擇漏洞與管理器（或維持「自動偵測」），按
+   「一鍵 Root」。
 5. 授權 Shizuku 後，流程會自動部署資產、提權、載入模組並開啟管理器。
 
 ## 從原始碼建置
@@ -73,7 +111,7 @@ SELinux Enforcing，再開啟所選管理器。
 bash build_apk.sh
 ```
 
-輸出：`dist/TimerRoot-TB375FC-v1.1.apk`
+輸出：`dist/RootMyLenovo-TB375FC-v2.0.0.apk`
 
 需求：
 
@@ -85,21 +123,29 @@ bash build_apk.sh
 
 若 SDK／NDK 不在預設位置，請設定 `SDK` 或 `ANDROID_NDK_HOME`。建置腳本
 會在 `.build/shunyung.keystore` 不存在時自動產生本機簽章金鑰。
+`app/native/build_native.sh` 會從 `poc/99491/src/` 建置靜態 PIE 的
+`cve99491`，並建置 `libmagicroot.so` 與 `magicroot`。
 
 ## 注意事項
 
 - 只支援 `uname -r` 等於
   `6.1.172-android14-11-g1c369adfa332-ab16037590` 的核心；其他核心會被
-  App 與 `run.sh` 拒絕。
+  App 與漏洞程式拒絕。
 - 請保留原廠 `boot.img` 並自行評估風險後再使用。
 - 部分核心設定（例如 16 KiB 頁面大小、`k_itimer` slab 佈局不同）會讓
   工具安全中止，不會強制執行。
+- 99491 漏洞需要 shell 使用者可存取 `/dev/uhid` 與 tracefs。若你的版本
+  被 SELinux 或裝置政策阻擋，漏洞會在寫入記憶體前中止。
 - 僅供在自己的裝置或已獲授權的裝置上測試。
 
-## 致謝
+## 致謝與授權
 
 - [woshigenm/CVE-2026-98260](https://github.com/woshigenm/CVE-2026-98260) —
   原始 CVE-2026-98260 提權流程、App 骨架與建置結構（MIT）。
+- `1Root-S26`（CVE-2026-99491 PoC/EXP、kcmp hold 與 endgame 設計）— MIT。
+- `woshigenm/CVE-2026-99491` — CVE-2026-99491 PoC/EXP 與 Linux 5.15 參考
+  流程（GPL-2.0，見 `licenses/GPL-2.0.txt`）。本倉庫 `poc/99491/` 原始碼
+  以 GPL-2.0 散布。
 - `kpgc10kai/Shark-en` payload 符號表與上游符號表 — 用於建立 `ko-syms`
   符號名稱集合。
 - [Shizuku](https://github.com/RikkaApps/Shizuku)（RikkaApps）— shell 執行 API。
@@ -111,3 +157,5 @@ bash build_apk.sh
   [YukiSU](https://github.com/Rouyashiki/YukiSU)、
   [SukiSU Nova](https://github.com/SukiSU-Nova/SukiSU-Nova) — SU 管理器、
   `ksud` 與核心模組。
+
+詳見 `THIRD_PARTY_NOTICES.md`。

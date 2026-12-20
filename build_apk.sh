@@ -1,5 +1,5 @@
 #!/bin/bash
-# CVE-2026-98260 One-Click Root Tool — build script (Windows Git Bash).
+# Root My Lenovo — CVE-2026-98260 / CVE-2026-99491 build script (Windows Git Bash).
 # Author: Shunyung Wang. Based on the MIT-licensed build by woshigenm.
 set -euo pipefail
 
@@ -31,7 +31,7 @@ KEYSTORE=${KEYSTORE:-$ROOT/.build/shunyung.keystore}
 KS_ALIAS=${KS_ALIAS:-shunyung}
 KS_PASS=${KS_PASS:-android}
 KEY_PASS=${KEY_PASS:-android}
-OUT=${OUT:-$ROOT/dist/TimerRoot-TB375FC-v1.1.apk}
+OUT=${OUT:-$ROOT/dist/RootMyLenovo-TB375FC-v2.0.0.apk}
 
 WIN_ANDROID_JAR=$(cygpath -m "$ANDROID_JAR")
 WIN_DEPS=$(cygpath -m "$DEPS")

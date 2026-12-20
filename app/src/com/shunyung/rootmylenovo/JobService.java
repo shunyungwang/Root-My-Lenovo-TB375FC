@@ -4,7 +4,7 @@
  * Adapted by Shunyung Wang, 2026.
  */
 
-package com.shunyung.cve98260;
+package com.shunyung.rootmylenovo;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -28,7 +28,7 @@ import android.os.PowerManager;
 public final class JobService extends Service {
     private static final String CHANNEL_ID = "magic_jobs";
     private static final int NOTIFICATION_ID = 0x4d52;
-    private static final String ACTION_START = "com.shunyung.cve98260.action.JOB_START";
+    private static final String ACTION_START = "com.shunyung.rootmylenovo.action.JOB_START";
 
     private PowerManager.WakeLock wakeLock;
 
@@ -49,7 +49,7 @@ public final class JobService extends Service {
             createNotificationChannel();
             PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
             if (pm != null) {
-                wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "magicroot:job");
+                wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "rootmylenovo:job");
                 wakeLock.setReferenceCounted(false);
             }
         } catch (Throwable ignored) {
@@ -85,11 +85,11 @@ public final class JobService extends Service {
     }
 
     private void startForegroundCompat() {
-        boolean zh = !"en".equals(getSharedPreferences("timeroot", MODE_PRIVATE)
+        boolean zh = !"en".equals(getSharedPreferences("rootmylenovo", MODE_PRIVATE)
                 .getString("lang", "zh"));
         Notification.Builder builder = new Notification.Builder(this, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.stat_sys_download)
-                .setContentTitle("TimerRoot")
+                .setContentTitle("Root My Lenovo")
                 .setContentText(zh ? "背景任務執行中" : "Background job running")
                 .setOngoing(true)
                 .setCategory(Notification.CATEGORY_SERVICE);
@@ -113,8 +113,8 @@ public final class JobService extends Service {
         if (nm == null)
             return;
         NotificationChannel channel = new NotificationChannel(CHANNEL_ID,
-                "TimerRoot 背景任務", NotificationManager.IMPORTANCE_LOW);
-        channel.setDescription("Root 或清理任務執行期間保持 TimerRoot 運作");
+                "Root My Lenovo 背景任務", NotificationManager.IMPORTANCE_LOW);
+        channel.setDescription("Root 或清理任務執行期間保持 Root My Lenovo 運作");
         channel.setShowBadge(false);
         channel.setSound(null, null);
         nm.createNotificationChannel(channel);

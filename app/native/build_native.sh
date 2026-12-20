@@ -38,3 +38,18 @@ echo "CC magicroot"
 cp "$OUT/magicroot" "$APP/assets/magicroot"
 chmod 755 "$OUT/magicroot" "$APP/assets/magicroot"
 echo "built $OUT/libmagicroot.so and $OUT/magicroot"
+
+# CVE-2026-99491 (wacom HID) exploit binary: static PIE, runs as the shell uid.
+POC=$ROOT/poc/99491/src
+[ -f "$POC/exp.c" ] || { echo "missing $POC/exp.c" >&2; exit 1; }
+echo "CC ko_patch_99491.o"
+"$CC" -O2 -g0 -fPIE -pthread -Wall -Wextra -Wno-unused-parameter -I"$ROOT/src" \
+    -Dmain=ko_patch_cli -c "$HERE/ko_patch.c" -o "$OBJ/ko_patch_99491.o"
+echo "LD cve99491"
+"$CC" -O2 -g0 -fPIE -pie -static -pthread -Wall -Wextra -Wno-unused-parameter \
+    -I"$POC" -I"$ROOT/src" \
+    -o "$OUT/cve99491" "$POC/exp.c" "$POC/hold.c" "$POC/endgame_lenovo.c" \
+    "$OBJ/ko_patch_99491.o"
+cp "$OUT/cve99491" "$APP/assets/cve99491"
+chmod 755 "$OUT/cve99491" "$APP/assets/cve99491"
+echo "built $OUT/cve99491"
