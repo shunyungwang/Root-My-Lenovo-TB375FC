@@ -6,7 +6,7 @@ See `LICENSE` for this project's MIT license.
 
 The Lenovo TB375FC root chain (`app/native/cve98260.c`, `app/native/ko_patch.c`,
 `app/assets/run.sh`, `app/assets/root_stage.sh`, `ko-syms-6.1.172-...txt`)
-comes from this project's v1.x work ([TimerRoot-TB375FC](https://github.com/shunyungwang/TimerRoot-TB375FC)).
+comes from this project's v1.x work (originally released as TimerRoot-TB375FC, now [Root-My-Lenovo-TB375FC](https://github.com/shunyungwang/Root-My-Lenovo-TB375FC)).
 
 ## 1Root-S26 (CVE-2026-99491 support)
 

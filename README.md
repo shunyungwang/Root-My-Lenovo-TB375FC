@@ -56,7 +56,8 @@ Kernel constants derived from `boot.img` (CVE-2026-99491 port):
 
 ## APK
 
-Download the APK from the **Releases** page: `RootMyLenovo-TB375FC-v2.0.0.apk`
+Download the APK from the **Releases** page:
+[RootMyLenovo-TB375FC-v2.0.0.apk](https://github.com/shunyungwang/Root-My-Lenovo-TB375FC/releases/latest)
 
 - Package: `com.shunyung.rootmylenovo.tb375fc`
 - App name: `Root My Lenovo` (version 2.0.0)

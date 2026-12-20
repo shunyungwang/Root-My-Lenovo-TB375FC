@@ -55,7 +55,8 @@ APK 取出 `ksud` 與核心模組，為本次開機修補模組，以
 
 ## APK
 
-請從 **Releases** 頁面下載：`RootMyLenovo-TB375FC-v2.0.0.apk`
+請從 **Releases** 頁面下載：
+[RootMyLenovo-TB375FC-v2.0.0.apk](https://github.com/shunyungwang/Root-My-Lenovo-TB375FC/releases/latest)
 
 - 套件：`com.shunyung.rootmylenovo.tb375fc`
 - 應用程式名稱：`Root My Lenovo`（版本 2.0.0）
