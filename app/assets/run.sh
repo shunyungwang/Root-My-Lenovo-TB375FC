@@ -43,6 +43,47 @@ export CVE_ROOT_SCRIPT="$D/root_stage.sh"
 echo "CVE-2026-98260 uid=$(id -u) selinux=$(getenforce) kernel=$(uname -r) so=$SO"
 echo "author=Shunyung Wang"
 
+# Load the kernel profile (device/kernel offsets, symbol table name, supported
+# exploits) before any path that runs the native code, including the
+# already-loaded module check.  CVE_PROFILE comes from the app; otherwise
+# match profiles/*.profile by uname.  The profile release must match exactly.
+KREL=$(uname -r)
+if [ -z "${CVE_PROFILE:-}" ]; then
+    for pf in "$D"/profiles/*.profile; do
+        [ -r "$pf" ] || continue
+        if [ "$(sed -n 's/^release=//p' "$pf" | head -1)" = "$KREL" ]; then
+            CVE_PROFILE="$pf"
+            break
+        fi
+    done
+fi
+if [ -z "${CVE_PROFILE:-}" ] || [ ! -r "$CVE_PROFILE" ]; then
+    echo "FAIL=missing_profile (no profile for kernel $KREL)"
+    exit 1
+fi
+PROFILE_REL=$(sed -n 's/^release=//p' "$CVE_PROFILE" | head -1)
+if [ "$PROFILE_REL" != "$KREL" ]; then
+    echo "FAIL=profile_mismatch (profile=$PROFILE_REL kernel=$KREL)"
+    exit 1
+fi
+export CVE_PROFILE
+EXPLOIT="${CVE_EXPLOIT:-98260}"
+export CVE_EXPLOIT="$EXPLOIT"
+PROFILE_EXPLOITS=$(sed -n 's/^exploits=//p' "$CVE_PROFILE" | head -1)
+case ",$PROFILE_EXPLOITS," in
+    *",$EXPLOIT,"*) ;;
+    *)
+        echo "FAIL=exploit_not_in_profile (CVE-2026-$EXPLOIT)"
+        exit 1
+        ;;
+esac
+SYMS=$(sed -n 's/^syms=//p' "$CVE_PROFILE" | head -1)
+[ -n "$SYMS" ] || SYMS="ko-syms-${KREL}.txt"
+if [ ! -r "$D/$SYMS" ]; then
+    echo "FAIL=missing_ko_syms ($SYMS; profile ${CVE_PROFILE##*/})"
+    exit 1
+fi
+
 # A module loaded by another path.  If its userspace is already installed,
 # reuse it; if shell su is unavailable, try the GRANT_ROOT bootstrap once.
 if grep -q '^kernelsu ' /proc/modules; then
@@ -156,7 +197,6 @@ fi
 export CVE_MANAGER_PKG="$MGR"
 echo "[ksu] selected manager=$MGR lib=$MANAGER_LIB"
 
-KREL=$(uname -r)
 KMI_ANDROID=$(printf '%s' "$KREL" | sed -n 's/.*-android\([0-9][0-9]*\).*/\1/p')
 KMI_MM=$(printf '%s' "$KREL" | cut -d. -f1-2)
 if [ -z "$KMI_ANDROID" ]; then
@@ -170,47 +210,6 @@ APK_STAMP=$(stat -c '%s-%Y' "$APK" 2>/dev/null || echo unknown)
 CACHE="$D/cache"
 CACHE_KEY="${MGR}|${MGR_VER}|${APK_STAMP}|${KREL}|${KMI}"
 mkdir -p "$CACHE" 2>/dev/null
-
-# Load the kernel profile staged by the app (device/kernel offsets, symbol
-# table name, supported exploits).  CVE_PROFILE comes from the app; otherwise
-# match profiles/*.profile by uname.  The profile release must match exactly.
-if [ -z "${CVE_PROFILE:-}" ]; then
-    for pf in "$D"/profiles/*.profile; do
-        [ -r "$pf" ] || continue
-        if [ "$(sed -n 's/^release=//p' "$pf" | head -1)" = "$KREL" ]; then
-            CVE_PROFILE="$pf"
-            break
-        fi
-    done
-fi
-if [ -z "${CVE_PROFILE:-}" ] || [ ! -r "$CVE_PROFILE" ]; then
-    echo "FAIL=missing_profile (no profile for kernel $KREL)"
-    exit 1
-fi
-PROFILE_REL=$(sed -n 's/^release=//p' "$CVE_PROFILE" | head -1)
-if [ "$PROFILE_REL" != "$KREL" ]; then
-    echo "FAIL=profile_mismatch (profile=$PROFILE_REL kernel=$KREL)"
-    exit 1
-fi
-export CVE_PROFILE
-EXPLOIT="${CVE_EXPLOIT:-98260}"
-export CVE_EXPLOIT="$EXPLOIT"
-PROFILE_EXPLOITS=$(sed -n 's/^exploits=//p' "$CVE_PROFILE" | head -1)
-case ",$PROFILE_EXPLOITS," in
-    *",$EXPLOIT,"*) ;;
-    *)
-        echo "FAIL=exploit_not_in_profile (CVE-2026-$EXPLOIT)"
-        exit 1
-        ;;
-esac
-
-# Symbol table name comes from the profile (fallback: ko-syms-<release>.txt).
-SYMS=$(sed -n 's/^syms=//p' "$CVE_PROFILE" | head -1)
-[ -n "$SYMS" ] || SYMS="ko-syms-${KREL}.txt"
-if [ ! -r "$D/$SYMS" ]; then
-    echo "FAIL=missing_ko_syms ($SYMS; profile ${CVE_PROFILE##*/})"
-    exit 1
-fi
 
 if [ -f "$CACHE/key" ] && [ "$(cat "$CACHE/key" 2>/dev/null)" = "$CACHE_KEY" ] \
    && [ -s "$CACHE/kernelsu.ko" ] && [ -x "$CACHE/ksud" ]; then
