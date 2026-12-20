@@ -65,7 +65,7 @@ upstream GPL-2.0 license text is included at
   [SukiSU Nova](https://github.com/SukiSU-Nova/SukiSU-Nova) — SU managers,
   `ksud` and kernel modules are not bundled; they are read from the manager
   APK installed on the device.
-- `kpgc10kai/Shark-en` payload symbol tables and upstream symbol tables used
-  to seed the `ko-syms` table name set.
+- [kpgc10kai/Shark-en](https://github.com/kpgc10kai/Shark-en) payload symbol
+  tables and upstream symbol tables used to seed the `ko-syms` table name set.
 - [Shizuku](https://github.com/RikkaApps/Shizuku) by RikkaApps — shell
   execution API (MIT).
