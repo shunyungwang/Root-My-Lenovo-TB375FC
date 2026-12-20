@@ -54,6 +54,35 @@ Kernel constants derived from `boot.img` (CVE-2026-99491 port):
 | `selinux_state` | `0xffffffc00a27c848` |
 | `kptr_restrict` | `0xffffffc00a03ce78` |
 
+## Kernel profiles
+
+Kernel support is data-driven. Each supported kernel is one `key=value` file
+in `app/assets/profiles/<id>.profile` plus its `ko-syms-<release>.txt`
+symbol table. At startup the app lists the profiles, selects the one whose
+`release` matches `uname -r`, and locks the One-Tap Root button when no
+profile matches. `run.sh` verifies the profile release and `exploits` list,
+exports `CVE_PROFILE`, and reads the symbol table name from `syms=`. The
+98260 library and the 99491 exploit both load their offsets from
+`CVE_PROFILE`. Adding another TB375FC firmware or device only needs a new
+profile file and its symbol table.
+
+Profile keys:
+
+- Identity: `id`, `device`, `display_name`, `release`, `syms`,
+  `exploits` (for example `98260,99491`), `verified_98260`, `verified_99491`
+- CVE-2026-98260 offsets: `timer_site`, `timer_low21`, `task_site`,
+  `task_low21`, `cred_low21`, `selinux_state`, `root_user`, `init_user_ns`,
+  `init_groups`, `init_ucounts`, `timer_alloc`
+- CVE-2026-99491 offsets: `site_slide_input`, `site_cred`, `site_paranoid`,
+  `addr_selinux_state`, `addr_kptr_restrict`, `addr_kdp_enable`,
+  `addr_creds_hash`, `input_dev_req`, `input_dev_alloc`, `cred_req`,
+  `cred_alloc`, `signal_struct_size`, `dev_evbit`, `dev_swbit`, `dev_swstate`,
+  `dev_num`, `dev_max`, `dev_vals`, `cred_uid`, `cred_euid`, `cred_fsuid`,
+  `cred_cap_inh`, `cred_cap_prm`, `cred_cap_eff`, `cred_cap_bset`, `cred_cap_amb`
+
+Unknown keys are ignored. Modules and `ksud` are still extracted from the
+installed SU manager APK, so they do not need per-profile names.
+
 ## APK
 
 Download the APK from the **Releases** page:

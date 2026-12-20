@@ -31,24 +31,41 @@
 #define CRED_CAP_BSET      (g_prof.cred_cap_bset)
 #define CRED_CAP_AMB       (g_prof.cred_cap_amb)
 
+/*
+ * Load the profile once per translation unit.  If CVE_PROFILE or
+ * CVE99491_PROFILE is set, that file is the only candidate and a load
+ * failure fails closed (no offsets).  Otherwise the staged profile file is
+ * tried, then the compiled TB375FC defaults.
+ */
 static inline void lenovo_profile_init(void) {
     static int inited = 0;
-    const char *p;
-    const char *candidates[4];
+    const char *explicit_path;
+    const char *files[3];
     int loaded = 0;
+
     if (inited) return;
     inited = 1;
     lenovo_profile_set_defaults();
-    p = getenv("CVE99491_PROFILE");
-    candidates[0] = p;
-    candidates[1] = "/data/local/tmp/cve98260/profile_99491.txt";
-    candidates[2] = "./profile_99491.txt";
-    candidates[3] = NULL;
-    for (int i = 0; candidates[i]; i++) {
-        if (!candidates[i][0]) continue;
-        if (lenovo_profile_load(candidates[i]) == 0) {
-            printf("[*] profile loaded: %s\n", candidates[i]);
-            printf("[*] profile release: %s\n", g_prof.release[0] ? g_prof.release : "(default)");
+    explicit_path = getenv("CVE_PROFILE");
+    if (!explicit_path || !*explicit_path)
+        explicit_path = getenv("CVE99491_PROFILE");
+    if (explicit_path && *explicit_path) {
+        if (lenovo_profile_load(explicit_path) == 0) {
+            printf("[*] profile loaded: %s\n", explicit_path);
+            printf("[*] profile release: %s\n", g_prof.release);
+        } else {
+            memset(&g_prof, 0, sizeof(g_prof));
+            printf("[!] profile failed to load: %s\n", explicit_path);
+        }
+        return;
+    }
+    files[0] = "/data/local/tmp/cve98260/profile_99491.txt";
+    files[1] = "./profile_99491.txt";
+    files[2] = NULL;
+    for (int i = 0; files[i]; i++) {
+        if (lenovo_profile_load(files[i]) == 0) {
+            printf("[*] profile loaded: %s\n", files[i]);
+            printf("[*] profile release: %s\n", g_prof.release);
             loaded = 1;
             break;
         }

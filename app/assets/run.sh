@@ -171,10 +171,44 @@ CACHE="$D/cache"
 CACHE_KEY="${MGR}|${MGR_VER}|${APK_STAMP}|${KREL}|${KMI}"
 mkdir -p "$CACHE" 2>/dev/null
 
-# Check that the embedded syms table matches this exact kernel before any work.
-SYMS="ko-syms-${KREL}.txt"
+# Load the kernel profile staged by the app (device/kernel offsets, symbol
+# table name, supported exploits).  CVE_PROFILE comes from the app; otherwise
+# match profiles/*.profile by uname.  The profile release must match exactly.
+if [ -z "${CVE_PROFILE:-}" ]; then
+    for pf in "$D"/profiles/*.profile; do
+        [ -r "$pf" ] || continue
+        if [ "$(sed -n 's/^release=//p' "$pf" | head -1)" = "$KREL" ]; then
+            CVE_PROFILE="$pf"
+            break
+        fi
+    done
+fi
+if [ -z "${CVE_PROFILE:-}" ] || [ ! -r "$CVE_PROFILE" ]; then
+    echo "FAIL=missing_profile (no profile for kernel $KREL)"
+    exit 1
+fi
+PROFILE_REL=$(sed -n 's/^release=//p' "$CVE_PROFILE" | head -1)
+if [ "$PROFILE_REL" != "$KREL" ]; then
+    echo "FAIL=profile_mismatch (profile=$PROFILE_REL kernel=$KREL)"
+    exit 1
+fi
+export CVE_PROFILE
+EXPLOIT="${CVE_EXPLOIT:-98260}"
+export CVE_EXPLOIT="$EXPLOIT"
+PROFILE_EXPLOITS=$(sed -n 's/^exploits=//p' "$CVE_PROFILE" | head -1)
+case ",$PROFILE_EXPLOITS," in
+    *",$EXPLOIT,"*) ;;
+    *)
+        echo "FAIL=exploit_not_in_profile (CVE-2026-$EXPLOIT)"
+        exit 1
+        ;;
+esac
+
+# Symbol table name comes from the profile (fallback: ko-syms-<release>.txt).
+SYMS=$(sed -n 's/^syms=//p' "$CVE_PROFILE" | head -1)
+[ -n "$SYMS" ] || SYMS="ko-syms-${KREL}.txt"
 if [ ! -r "$D/$SYMS" ]; then
-    echo "FAIL=missing_ko_syms ($SYMS; this kernel is not the boot.img profile)"
+    echo "FAIL=missing_ko_syms ($SYMS; profile ${CVE_PROFILE##*/})"
     exit 1
 fi
 

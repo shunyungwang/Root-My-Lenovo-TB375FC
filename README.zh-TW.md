@@ -53,6 +53,33 @@ APK 取出 `ksud` 與核心模組，為本次開機修補模組，以
 | `selinux_state` | `0xffffffc00a27c848` |
 | `kptr_restrict` | `0xffffffc00a03ce78` |
 
+## 核心設定檔
+
+核心支援是資料驅動的：每個支援的核心對應 `app/assets/profiles/<id>.profile`
+一個 `key=value` 設定檔，加上其 `ko-syms-<release>.txt` 符號表。App 啟動時
+列出所有設定檔，選擇 `release` 與 `uname -r` 相符的一筆；沒有相符設定檔時
+會鎖定「一鍵 Root」按鈕。`run.sh` 會驗證設定檔的 release 與 `exploits`
+清單、匯出 `CVE_PROFILE`，並從 `syms=` 讀取符號表檔名；98260 程式庫與
+99491 漏洞程式都從 `CVE_PROFILE` 載入偏移。日後支援其他 TB375FC 韌體或
+裝置，只需新增設定檔與符號表。
+
+設定檔欄位：
+
+- 識別：`id`、`device`、`display_name`、`release`、`syms`、
+  `exploits`（例如 `98260,99491`）、`verified_98260`、`verified_99491`
+- CVE-2026-98260 偏移：`timer_site`、`timer_low21`、`task_site`、
+  `task_low21`、`cred_low21`、`selinux_state`、`root_user`、`init_user_ns`、
+  `init_groups`、`init_ucounts`、`timer_alloc`
+- CVE-2026-99491 偏移：`site_slide_input`、`site_cred`、`site_paranoid`、
+  `addr_selinux_state`、`addr_kptr_restrict`、`addr_kdp_enable`、
+  `addr_creds_hash`、`input_dev_req`、`input_dev_alloc`、`cred_req`、
+  `cred_alloc`、`signal_struct_size`、`dev_evbit`、`dev_swbit`、`dev_swstate`、
+  `dev_num`、`dev_max`、`dev_vals`、`cred_uid`、`cred_euid`、`cred_fsuid`、
+  `cred_cap_inh`、`cred_cap_prm`、`cred_cap_eff`、`cred_cap_bset`、`cred_cap_amb`
+
+未知欄位會被忽略。模組與 `ksud` 仍從已安裝的 SU 管理器 APK 抽取，不需要
+在設定檔寫名稱。
+
 ## APK
 
 請從 **Releases** 頁面下載：

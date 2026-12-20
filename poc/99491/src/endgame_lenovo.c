@@ -274,13 +274,14 @@ int ksu_materialize(void)
     char sbuf[32];
     char *av[7];
 
+    lenovo_profile_init();
     if (uname(&u) != 0) {
         puts("[-] uname failed");
         return -1;
     }
-    if (strcmp(u.release, LENOVO_DEFAULT_RELEASE) != 0) {
-        logf("[-] unsupported kernel: %s (expected %s)\n", u.release,
-             LENOVO_DEFAULT_RELEASE);
+    if (!g_prof.release[0] || strcmp(u.release, g_prof.release) != 0) {
+        logf("[-] unsupported kernel: %s (profile %s)\n", u.release,
+             g_prof.release[0] ? g_prof.release : "not loaded");
         return -1;
     }
     ko = getenv("CVE_KSU_KO");
@@ -288,7 +289,7 @@ int ksu_materialize(void)
     sy = getenv("CVE_KSU_SYMS");
     kr = getenv("CVE_KREL");
     if (!kr || !*kr)
-        kr = LENOVO_DEFAULT_RELEASE;
+        kr = g_prof.release;
     if (!ko || !*ko || !po || !*po || !sy || !*sy) {
         puts("[-] KSU env missing (CVE_KSU_KO/PATCHED/SYMS)");
         return -1;

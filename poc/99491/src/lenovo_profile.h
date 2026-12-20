@@ -72,9 +72,21 @@ static inline unsigned long long lenovo_parse_ull(const char *v) {
     return strtoull(v, NULL, 0);
 }
 
+static inline int lenovo_profile_complete(void) {
+    return g_prof.release[0] && g_prof.site_slide_input && g_prof.site_cred &&
+           g_prof.site_paranoid && g_prof.addr_selinux_state &&
+           g_prof.addr_kptr_restrict && g_prof.input_dev_req &&
+           g_prof.input_dev_alloc && g_prof.cred_req && g_prof.cred_alloc &&
+           g_prof.signal_struct_size && g_prof.dev_evbit && g_prof.dev_swbit &&
+           g_prof.dev_max && g_prof.dev_vals && g_prof.cred_uid &&
+           g_prof.cred_euid && g_prof.cred_fsuid && g_prof.cred_cap_eff;
+}
+
 static inline int lenovo_profile_load(const char *path) {
     FILE *f = fopen(path, "r");
     char line[512];
+    if (!f) return -1;
+    memset(&g_prof, 0, sizeof(g_prof));
     while (fgets(line, sizeof(line), f)) {
         char *eq = strchr(line, '=');
         char *k, *v, *ke, *ve;
@@ -119,6 +131,6 @@ static inline int lenovo_profile_load(const char *path) {
         else if (strcmp(k, "cred_cap_amb") == 0) g_prof.cred_cap_amb = (unsigned)lenovo_parse_ull(v);
     }
     fclose(f);
-    return 0;
+    return lenovo_profile_complete() ? 0 : -1;
 }
 #endif

@@ -71,8 +71,7 @@ public class MainActivity extends Activity {
     private static final String VERSION = "2.0.0";
     private static final String AUTHOR = "Shunyung Wang";
     private static final String REPO = "Root-My-Lenovo-TB375FC";
-    private static final String TARGET_KERNEL =
-            "6.1.172-android14-11-g1c369adfa332-ab16037590";
+    private static final String PROFILE_DIR = "profiles";
     private static final String WORK = "/data/local/tmp/cve98260";
     private static final String PREFS = "rootmylenovo";
     private static final String PREF_LANG = "lang";
@@ -143,7 +142,39 @@ public class MainActivity extends Activity {
 
     private String lang = "zh";
     private String runningKernel = "?";
-    private boolean kernelMatch;
+    private static final class Profile {
+        String asset;
+        String id;
+        String device;
+        String displayName;
+        String release;
+        String syms;
+        String exploits;
+        boolean verified98260;
+        boolean verified99491;
+
+        boolean hasExploit(String mode) {
+            if (exploits == null)
+                return false;
+            for (String e : exploits.split(",")) {
+                if (e.trim().equals(mode))
+                    return true;
+            }
+            return false;
+        }
+
+        boolean verified(String mode) {
+            return "99491".equals(mode) ? verified99491 : verified98260;
+        }
+
+        String label() {
+            return displayName != null && !displayName.isEmpty() ? displayName : id;
+        }
+    }
+
+    private final ArrayList<Profile> profiles = new ArrayList<>();
+    private Profile activeProfile;
+    private String profilesError;
     private ListView logList;
     private LogAdapter logAdapter;
     private final ArrayList<String> logLines = new ArrayList<>();
@@ -272,13 +303,14 @@ public class MainActivity extends Activity {
         root.addView(statusCard, cardLp);
 
         runningKernel = System.getProperty("os.version", "?");
-        kernelMatch = TARGET_KERNEL.equals(runningKernel);
+        loadProfiles();
+        activeProfile = selectProfile(runningKernel);
 
         LinearLayout statusRow = new LinearLayout(this);
         statusRow.setOrientation(LinearLayout.HORIZONTAL);
         statusRow.setGravity(Gravity.CENTER_VERTICAL);
         View dot = new View(this);
-        dot.setBackground(circle(kernelMatch ? SUCCESS : ERROR));
+        dot.setBackground(circle(activeProfile != null ? SUCCESS : ERROR));
         statusRow.addView(dot, new LinearLayout.LayoutParams(dp(8), dp(8)));
 
         statusTitleView = new TextView(this);
@@ -534,11 +566,15 @@ public class MainActivity extends Activity {
         applyLanguage();
 
         log(APP_NAME + " v" + VERSION + " — " + t("作者 ", "by ") + AUTHOR);
-        log(t("目標核心：", "Target kernel: ") + TARGET_KERNEL
-                + (kernelMatch ? t("（目前核心相符）", " (current kernel matched)")
-                : t("（目前核心不符）", " (current kernel differs)")));
-        log(t("漏洞：CVE-2026-98260（已驗證）、CVE-2026-99491（已驗證）",
-                "Exploits: CVE-2026-98260 (verified), CVE-2026-99491 (verified)"));
+        if (profilesError != null)
+            log(t("設定檔錯誤：", "Profile error: ") + profilesError);
+        log(t("設定檔：", "Profile: ")
+                + (activeProfile != null
+                ? activeProfile.id + " (" + activeProfile.release + ")"
+                : t("目前核心不支援（", "current kernel not supported; supported: ")
+                        + supportedProfilesText() + ")"));
+        if (activeProfile != null)
+            log(t("漏洞：", "Exploits: ") + verifiedSummary());
         log(t("Root 方式：Lenovo KernelSU 模組載入 + ksud 安裝",
                 "Root method: Lenovo KernelSU module load + ksud install"));
         log(t("請先啟動 Shizuku，再按「一鍵 Root」",
@@ -581,16 +617,20 @@ public class MainActivity extends Activity {
         if (langButton != null)
             langButton.setText(zh() ? "EN" : "繁中");
         if (statusTitleView != null) {
-            statusTitleView.setText(kernelMatch
+            statusTitleView.setText(profilesError != null
+                    ? t("設定檔錯誤", "Profile error")
+                    : activeProfile != null
                     ? t("核心相符", "Kernel matched")
                     : t("核心不支援", "Kernel not supported"));
-            statusTitleView.setTextColor(kernelMatch ? SUCCESS : ERROR);
+            statusTitleView.setTextColor(activeProfile != null ? SUCCESS : ERROR);
         }
         if (kernelView != null)
             kernelView.setText(runningKernel + "\n"
-                    + (kernelMatch
-                    ? t("目標：", "Target: ") + TARGET_KERNEL + "\n" + verifiedSummary()
-                    : t("本工具只支援 ", "This tool only supports ") + TARGET_KERNEL));
+                    + (profilesError != null
+                    ? t("設定檔無效：", "Invalid profiles: ") + profilesError
+                    : activeProfile != null
+                    ? activeProfile.label() + " (" + activeProfile.id + ")\n" + verifiedSummary()
+                    : t("支援的設定檔：", "Supported profiles: ") + supportedProfilesText()));
         if (rootLabelView != null)
             rootLabelView.setText(t("Root 狀態", "Root status"));
         if (exploitLabelView != null)
@@ -642,9 +682,13 @@ public class MainActivity extends Activity {
     }
 
     private String exploitStatusText(String exploit) {
-        if (!kernelMatch)
+        if (activeProfile == null)
             return t("不支援目前核心", "kernel not supported");
-        return t("已驗證", "verified");
+        if (!activeProfile.hasExploit(exploit))
+            return t("此設定檔不支援", "not in profile");
+        return activeProfile.verified(exploit)
+                ? t("已驗證", "verified")
+                : t("未實機驗證", "unverified");
     }
 
     private String verifiedSummary() {
@@ -652,10 +696,111 @@ public class MainActivity extends Activity {
                 + " · CVE-2026-99491: " + exploitStatusText("99491");
     }
 
+    private String supportedProfilesText() {
+        if (profiles.isEmpty())
+            return t("無", "none");
+        StringBuilder sb = new StringBuilder();
+        for (Profile p : profiles) {
+            if (sb.length() > 0)
+                sb.append(", ");
+            sb.append(p.release);
+        }
+        return sb.toString();
+    }
+
     private String profileInfoText() {
-        return t("目標核心：", "Target kernel: ") + TARGET_KERNEL + "\n"
-                + t("目前核心：", "Current kernel: ") + runningKernel + "\n"
-                + verifiedSummary();
+        StringBuilder sb = new StringBuilder();
+        sb.append(t("目前核心：", "Current kernel: ")).append(runningKernel).append("\n");
+        if (profilesError != null)
+            sb.append(t("設定檔錯誤：", "Profile error: ")).append(profilesError).append("\n");
+        if (activeProfile != null) {
+            sb.append(t("使用設定檔：", "Active profile: ")).append(activeProfile.id).append("\n");
+            sb.append(t("目標核心：", "Target kernel: ")).append(activeProfile.release).append("\n");
+            sb.append(verifiedSummary());
+        } else {
+            sb.append(t("不支援目前核心。支援：", "Unsupported kernel. Supported: "))
+                    .append(supportedProfilesText());
+        }
+        return sb.toString();
+    }
+
+    private void loadProfiles() {
+        profiles.clear();
+        profilesError = null;
+        try {
+            String[] names = getAssets().list(PROFILE_DIR);
+            if (names == null)
+                return;
+            java.util.Arrays.sort(names);
+            for (String name : names) {
+                if (!name.endsWith(".profile"))
+                    continue;
+                try {
+                    Profile p = parseProfile(PROFILE_DIR + "/" + name);
+                    if (p == null) {
+                        profilesError = (profilesError == null ? "" : profilesError + "; ") + name;
+                    } else {
+                        p.asset = PROFILE_DIR + "/" + name;
+                        profiles.add(p);
+                    }
+                } catch (Throwable e) {
+                    profilesError = (profilesError == null ? "" : profilesError + "; ")
+                            + name + ": " + e;
+                }
+            }
+        } catch (Throwable e) {
+            profilesError = String.valueOf(e);
+        }
+    }
+
+    private Profile parseProfile(String asset) throws Exception {
+        Profile p = new Profile();
+        StringBuilder raw = new StringBuilder();
+        try (InputStream in = getAssets().open(asset)) {
+            byte[] b = new byte[8192];
+            int n;
+            while ((n = in.read(b)) > 0)
+                raw.append(new String(b, 0, n, StandardCharsets.UTF_8));
+        }
+        for (String line : raw.toString().split("\n")) {
+            line = line.trim();
+            if (line.isEmpty() || line.startsWith("#"))
+                continue;
+            int eq = line.indexOf('=');
+            if (eq <= 0)
+                continue;
+            String k = line.substring(0, eq).trim();
+            String v = line.substring(eq + 1).trim();
+            switch (k) {
+                case "id": p.id = v; break;
+                case "device": p.device = v; break;
+                case "display_name": p.displayName = v; break;
+                case "release": p.release = v; break;
+                case "syms": p.syms = v; break;
+                case "exploits": p.exploits = v; break;
+                case "verified_98260":
+                    p.verified98260 = "1".equals(v) || "true".equalsIgnoreCase(v);
+                    break;
+                case "verified_99491":
+                    p.verified99491 = "1".equals(v) || "true".equalsIgnoreCase(v);
+                    break;
+                default:
+                    break;
+            }
+        }
+        if (p.id == null || p.id.isEmpty())
+            p.id = asset.substring(asset.lastIndexOf('/') + 1);
+        if (p.release == null || p.release.isEmpty())
+            return null;
+        return p;
+    }
+
+    private Profile selectProfile(String release) {
+        for (Profile p : profiles) {
+            if (p.release.equals(release))
+                return p;
+        }
+        return null;
     }
 
     private void showAbout() {
@@ -822,9 +967,10 @@ public class MainActivity extends Activity {
     }
 
     private void setControlsEnabled(boolean enabled) {
+        boolean canRun = enabled && activeProfile != null;
         if (runButton != null) {
-            runButton.setEnabled(enabled);
-            runButton.setAlpha(enabled ? 1f : 0.55f);
+            runButton.setEnabled(canRun);
+            runButton.setAlpha(canRun ? 1f : 0.55f);
         }
         if (cleanButton != null) {
             cleanButton.setEnabled(enabled);
@@ -1006,10 +1152,33 @@ public class MainActivity extends Activity {
             log(t("已有任務正在執行，請稍候", "A job is already running, please wait"));
             return;
         }
-        if (!kernelMatch) {
-            log(t("核心版本不符：目前=", "Kernel mismatch: current=") + runningKernel);
-            log(t("本工具只支援 ", "This tool only supports ") + TARGET_KERNEL
+        if (activeProfile == null) {
+            log(t("核心版本不符或沒有對應設定檔：目前=",
+                    "Kernel mismatch or no profile: current=") + runningKernel);
+            if (profilesError != null)
+                log(t("設定檔錯誤：", "Profile error: ") + profilesError);
+            log(t("支援的設定檔：", "Supported profiles: ") + supportedProfilesText()
                     + t(" — 已中止", " — aborted"));
+            return;
+        }
+        final String mode = selectedExploit();
+        if (!activeProfile.hasExploit(mode)) {
+            log(t("目前設定檔不支援 CVE-2026-", "Profile does not support CVE-2026-") + mode
+                    + t(" — 已中止", " — aborted"));
+            return;
+        }
+        if (!activeProfile.verified(mode)) {
+            new AlertDialog.Builder(this)
+                    .setTitle(t("未驗證的設定檔", "Unverified profile"))
+                    .setMessage(t("CVE-2026-" + mode + " 在此核心設定檔尚未實機驗證，"
+                                    + "可能失敗或造成核心 panic。仍要繼續嗎？",
+                            "CVE-2026-" + mode + " has not been device-tested on this "
+                                    + "profile. It may fail or panic the kernel. Continue?"))
+                    .setPositiveButton(t("繼續", "Continue"),
+                            (d, w) -> requestOneClickAfterProfileCheck())
+                    .setNegativeButton(t("取消", "Cancel"),
+                            (d, w) -> log(t("已取消未驗證設定檔", "Cancelled unverified profile")))
+                    .show();
             return;
         }
         requestOneClickAfterProfileCheck();
@@ -1050,6 +1219,8 @@ public class MainActivity extends Activity {
         }
         final String mode = selectedExploit();
         final String mgrPkg = selectedManagerPkg();
+        final String profilePath = activeProfile != null
+                ? WORK + "/" + activeProfile.asset : "";
         startJobKeepAlive();
         setControlsEnabled(false);
         new Thread(() -> {
@@ -1073,6 +1244,8 @@ public class MainActivity extends Activity {
                 StringBuilder env = new StringBuilder();
                 env.append("CVE_MANAGER_PKG=").append(shellQuote(mgrPkg))
                         .append(" CVE_EXPLOIT=").append(shellQuote(mode));
+                if (!profilePath.isEmpty())
+                    env.append(" CVE_PROFILE=").append(shellQuote(profilePath));
                 String cmd = "cd " + shellQuote(WORK) + " || exit 9; "
                         + env + " sh run.sh " + shellQuote(so) + " 2>&1";
                 Process p = shellProcess(cmd);
@@ -1327,13 +1500,21 @@ public class MainActivity extends Activity {
             stageAsset(name);
         }
         stageNativeSo();
-        String krel = shell("uname -r").trim();
-        String table = "ko-syms-" + krel + ".txt";
+        if (activeProfile == null)
+            throw new IllegalStateException("No matching kernel profile");
+        String table = activeProfile.syms;
+        if (table == null || table.isEmpty())
+            table = "ko-syms-" + runningKernel + ".txt";
         String have = shell("test -r " + shellQuote(WORK + "/" + table)
                 + " && echo OK || echo MISSING");
         if (!have.contains("OK"))
             throw new IllegalStateException("Missing exact symbol table " + table);
-        log(t("符號表已就緒：", "Symbol table ready: ") + table);
+        String pf = shell("test -r " + shellQuote(WORK + "/" + activeProfile.asset)
+                + " && echo OK || echo MISSING");
+        if (!pf.contains("OK"))
+            throw new IllegalStateException("Missing profile " + activeProfile.asset);
+        log(t("設定檔：", "Profile: ") + activeProfile.id
+                + t("，符號表：", ", symbol table: ") + table);
         log(t("資產部署完成", "Deployment complete"));
     }
 
@@ -1388,12 +1569,15 @@ public class MainActivity extends Activity {
         ArrayList<String> names = new ArrayList<>();
         for (String n : BASE_ASSETS)
             names.add(n);
-        String[] all = getAssets().list("");
-        if (all != null) {
-            for (String n : all)
-                if (n.startsWith("ko-syms-") && n.endsWith(".txt"))
-                    names.add(n);
+        String[] profs = getAssets().list(PROFILE_DIR);
+        if (profs != null) {
+            for (String n : profs)
+                if (n.endsWith(".profile"))
+                    names.add(PROFILE_DIR + "/" + n);
         }
+        if (activeProfile != null && activeProfile.syms != null
+                && !activeProfile.syms.isEmpty())
+            names.add(activeProfile.syms);
         java.util.Collections.sort(names);
         return names.toArray(new String[0]);
     }
@@ -1402,7 +1586,8 @@ public class MainActivity extends Activity {
         boolean script = name.endsWith(".sh");
         boolean exec = script || "magicroot".equals(name) || "cve99491".equals(name);
         boolean text = script || name.endsWith(".txt") || name.endsWith(".md")
-                || name.endsWith(".env") || name.endsWith(".json");
+                || name.endsWith(".env") || name.endsWith(".json")
+                || name.endsWith(".profile");
         if (!text) {
             try (InputStream in = getAssets().open(name)) {
                 stageStream(in, WORK + "/" + name, name, exec ? "755" : "644", -1);

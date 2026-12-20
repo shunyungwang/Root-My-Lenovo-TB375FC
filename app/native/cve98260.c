@@ -1893,7 +1893,8 @@ static char **cve_child_env(void)
     static char buf[10][512];
     static const char *names[] = {
         "CVE_SO", "CVE_ROOT_SCRIPT", "CVE_KSU_MODE", "CVE_KSU_KO",
-        "CVE_KSU_PATCHED", "CVE_KSU_SYMS", "CVE_KREL", "CVE_KSUD"
+        "CVE_KSU_PATCHED", "CVE_KSU_SYMS", "CVE_KREL", "CVE_KSUD",
+        "CVE_PROFILE"
     };
     int n = 0, b = 0;
 
