@@ -78,7 +78,7 @@
 
 #define STATIC_TIMER_SITE (cve98260_active_profile->timer_site)
 #define TIMER_SITE_LOW21  (cve98260_active_profile->timer_low21)
-#define TIMER_ALLOC       0x100ULL
+#define TIMER_ALLOC       (cve98260_active_profile->timer_alloc)
 
 #define CRED_SITE_LOW21 (cve98260_active_profile->cred_low21)
 #define CRED_REQ        (cve98260_active_profile->cred_req)
