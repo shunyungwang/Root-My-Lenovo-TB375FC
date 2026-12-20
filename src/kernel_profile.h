@@ -15,7 +15,7 @@
  *
  * Required keys: release, timer_site, timer_low21, task_site, task_low21,
  * cred_low21, selinux_state, root_user, init_user_ns, init_groups,
- * init_ucounts, timer_alloc, cred_cap_eff.
+ * init_ucounts, timer_alloc, cred_req, cred_alloc, cred_cap_eff.
  * Optional keys: display_name (or label), verified (or verified_98260).
  * Unknown keys (for example the 99491 offsets) are ignored.  Trace event ids
  * are not read from the profile; they come from the CVE98260_EVENT_* env
@@ -50,6 +50,8 @@ struct cve98260_profile {
     unsigned long long init_groups;
     unsigned long long init_ucounts;
     unsigned long long timer_alloc;
+    unsigned long long cred_req;
+    unsigned long long cred_alloc;
     unsigned long long cred_cap_eff;
 };
 
@@ -149,6 +151,10 @@ static int cve98260_profile_load_file(const char *path)
                 p->init_ucounts = v;
             else if (!strcmp(k, "timer_alloc"))
                 p->timer_alloc = v;
+            else if (!strcmp(k, "cred_req"))
+                p->cred_req = v;
+            else if (!strcmp(k, "cred_alloc"))
+                p->cred_alloc = v;
             else if (!strcmp(k, "cred_cap_eff"))
                 p->cred_cap_eff = v;
         }
@@ -164,7 +170,8 @@ static int cve98260_profile_load_file(const char *path)
     if (!p->timer_site || !p->timer_low21 || !p->task_site ||
         !p->task_low21 || !p->cred_low21 || !p->selinux_state ||
         !p->root_user || !p->init_user_ns || !p->init_groups ||
-        !p->init_ucounts || !p->timer_alloc || !p->cred_cap_eff)
+        !p->init_ucounts || !p->timer_alloc || !p->cred_req ||
+        !p->cred_alloc || !p->cred_cap_eff)
         return -1;
     return 0;
 }

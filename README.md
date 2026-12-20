@@ -78,7 +78,8 @@ Profile keys:
   `exploits` (for example `98260,99491`), `verified_98260`, `verified_99491`
 - CVE-2026-98260 offsets: `timer_site`, `timer_low21`, `task_site`,
   `task_low21`, `cred_low21`, `selinux_state`, `root_user`, `init_user_ns`,
-  `init_groups`, `init_ucounts`, `timer_alloc`, `cred_cap_eff`
+  `init_groups`, `init_ucounts`, `timer_alloc`, `cred_req`, `cred_alloc`,
+  `cred_cap_eff`
 - CVE-2026-99491 offsets: `site_slide_input`, `site_cred`, `site_paranoid`,
   `addr_selinux_state`, `addr_kptr_restrict`, `addr_kdp_enable`,
   `addr_creds_hash`, `input_dev_req`, `input_dev_alloc`, `cred_req`,
