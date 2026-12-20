@@ -86,10 +86,10 @@ installed SU manager APK, so they do not need per-profile names.
 ## APK
 
 Download the APK from the **Releases** page:
-[RootMyLenovo-TB375FC-v2.0.0.apk](https://github.com/shunyungwang/Root-My-Lenovo-TB375FC/releases/latest)
+[RootMyLenovo-TB375FC-v2.1.0.apk](https://github.com/shunyungwang/Root-My-Lenovo-TB375FC/releases/latest)
 
 - Package: `com.shunyung.rootmylenovo.tb375fc`
-- App name: `Root My Lenovo` (version 2.0.0)
+- App name: `Root My Lenovo` (version 2.1.0)
 - Interface language: Traditional Chinese by default; English toggle in the
   top-right corner
 - UI: dark layout (status card with Root and Shizuku status, exploit
@@ -133,7 +133,7 @@ module load:
 
 1. Install and start Shizuku (ADB or wireless debugging authorization).
 2. Install any supported SU manager APK.
-3. Install `RootMyLenovo-TB375FC-v2.0.0.apk`.
+3. Install `RootMyLenovo-TB375FC-v2.1.0.apk`.
 4. Open Root My Lenovo, choose an exploit and a manager (or keep
    "Auto-detect"), and tap "One-Tap Root".
 5. After granting Shizuku permission, the flow deploys assets, elevates
@@ -147,7 +147,7 @@ On Windows Git Bash:
 bash build_apk.sh
 ```
 
-Output: `dist/RootMyLenovo-TB375FC-v2.0.0.apk`
+Output: `dist/RootMyLenovo-TB375FC-v2.1.0.apk`
 
 Requirements:
 

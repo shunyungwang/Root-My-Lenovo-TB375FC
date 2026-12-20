@@ -68,7 +68,7 @@ import rikka.shizuku.ShizukuBinderWrapper;
 public class MainActivity extends Activity {
     private static final String TAG = "RootMyLenovo";
     private static final String APP_NAME = "Root My Lenovo";
-    private static final String VERSION = "2.0.0";
+    private static final String VERSION = "2.1.0";
     private static final String AUTHOR = "Shunyung Wang";
     private static final String REPO = "Root-My-Lenovo-TB375FC";
     private static final String PROFILE_DIR = "profiles";
