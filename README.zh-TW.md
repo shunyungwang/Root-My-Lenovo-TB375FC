@@ -7,7 +7,8 @@ APK，提供兩種漏洞：
 
 - **CVE-2026-98260** — Linux kernel POSIX CPU timer use-after-free（v1.x
   已驗證流程）。
-- **CVE-2026-99491** — Wacom HID use-after-free（2.0.0 新增）。
+- **CVE-2026-99491** — Wacom HID use-after-free（2.0.0 新增，已在 Lenovo
+  TB375FC 實機驗證）。
 
 兩種漏洞都沿用 Lenovo 的 Root 取得方式：從已安裝的 KernelSU 系列管理器
 APK 取出 `ksud` 與核心模組，為本次開機修補模組，以
@@ -63,9 +64,7 @@ APK 取出 `ksud` 與核心模組，為本次開機修補模組，以
   管理器選單、主要按鈕、清理／匯出日誌與即時日誌面板
 - Root 成功後自動開啟所選的 SU 管理器
 
-> CVE-2026-99491 在此核心是 1Root-S26 漏洞的移植版，已編譯並簽章，但
-> **尚未**在 Lenovo TB375FC 實機驗證。請視為實驗功能：可能失敗或造成核心
-> panic。
+兩種漏洞皆已在搭載支援核心的 Lenovo TB375FC 實機驗證可用。
 
 ## SU 管理器支援
 
@@ -134,8 +133,6 @@ bash build_apk.sh
 - 請保留原廠 `boot.img` 並自行評估風險後再使用。
 - 部分核心設定（例如 16 KiB 頁面大小、`k_itimer` slab 佈局不同）會讓
   工具安全中止，不會強制執行。
-- 99491 漏洞需要 shell 使用者可存取 `/dev/uhid` 與 tracefs。若你的版本
-  被 SELinux 或裝置政策阻擋，漏洞會在寫入記憶體前中止。
 - 僅供在自己的裝置或已獲授權的裝置上測試。
 
 ## 致謝與授權

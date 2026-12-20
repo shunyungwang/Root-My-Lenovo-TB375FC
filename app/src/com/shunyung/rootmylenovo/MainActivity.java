@@ -518,8 +518,8 @@ public class MainActivity extends Activity {
                     return;
                 prefs.edit().putString(PREF_EXPLOIT, mode).apply();
                 if ("99491".equals(mode))
-                    log(t("已切換到 CVE-2026-99491（Wacom HID，Lenovo 尚未實機驗證）",
-                            "Switched to CVE-2026-99491 (Wacom HID, not device-tested on Lenovo)"));
+                    log(t("已切換到 CVE-2026-99491（Wacom HID）",
+                            "Switched to CVE-2026-99491 (Wacom HID)"));
                 else
                     log(t("已切換到 CVE-2026-98260（POSIX CPU timer）",
                             "Switched to CVE-2026-98260 (POSIX CPU timer)"));
@@ -537,8 +537,8 @@ public class MainActivity extends Activity {
         log(t("目標核心：", "Target kernel: ") + TARGET_KERNEL
                 + (kernelMatch ? t("（目前核心相符）", " (current kernel matched)")
                 : t("（目前核心不符）", " (current kernel differs)")));
-        log(t("漏洞：CVE-2026-98260（已驗證）、CVE-2026-99491（Lenovo 尚未實機驗證）",
-                "Exploits: CVE-2026-98260 (verified), CVE-2026-99491 (not device-tested on Lenovo)"));
+        log(t("漏洞：CVE-2026-98260（已驗證）、CVE-2026-99491（已驗證）",
+                "Exploits: CVE-2026-98260 (verified), CVE-2026-99491 (verified)"));
         log(t("Root 方式：Lenovo KernelSU 模組載入 + ksud 安裝",
                 "Root method: Lenovo KernelSU module load + ksud install"));
         log(t("請先啟動 Shizuku，再按「一鍵 Root」",
@@ -644,9 +644,7 @@ public class MainActivity extends Activity {
     private String exploitStatusText(String exploit) {
         if (!kernelMatch)
             return t("不支援目前核心", "kernel not supported");
-        return "99491".equals(exploit)
-                ? t("未實機驗證", "unverified")
-                : t("已驗證", "verified");
+        return t("已驗證", "verified");
     }
 
     private String verifiedSummary() {
@@ -673,13 +671,12 @@ public class MainActivity extends Activity {
                         + t("支援管理器：KernelSU、KernelSU Next、FinaSU、BakaSU／ReSukiSU、"
                                 + "SukiSU Ultra、YukiSU、SukiSU Nova。\n"
                                 + "Root 方式沿用 Lenovo 的 KernelSU 模組載入與 ksud 安裝流程。\n"
-                                + "CVE-2026-99491 為移植版，尚未在 Lenovo 實機驗證，可能失敗或造成核心 panic。\n\n"
+                                + "CVE-2026-99491 為移植版，已在 Lenovo TB375FC 實機驗證可用。\n\n"
                                 + "僅供在自己的裝置上測試與研究。",
                         "Supported managers: KernelSU, KernelSU Next, FinaSU, BakaSU/ReSukiSU, "
                                 + "SukiSU Ultra, YukiSU, SukiSU Nova.\n"
                                 + "Root uses the Lenovo KernelSU module load + ksud install flow.\n"
-                                + "CVE-2026-99491 is a port and has not been device-tested on Lenovo; "
-                                + "it may fail or panic the kernel.\n\n"
+                                + "CVE-2026-99491 is a port and is verified on the Lenovo TB375FC.\n\n"
                                 + "For testing and research on devices you own."))
                 .setPositiveButton(t("關閉", "Close"), null)
                 .show();
@@ -1013,20 +1010,6 @@ public class MainActivity extends Activity {
             log(t("核心版本不符：目前=", "Kernel mismatch: current=") + runningKernel);
             log(t("本工具只支援 ", "This tool only supports ") + TARGET_KERNEL
                     + t(" — 已中止", " — aborted"));
-            return;
-        }
-        if (is99491()) {
-            new AlertDialog.Builder(this)
-                    .setTitle(t("尚未實機驗證的漏洞", "Not device-tested"))
-                    .setMessage(t("CVE-2026-99491 的 Lenovo TB375FC 移植版尚未在實機驗證，"
-                                    + "可能失敗或造成核心 panic。仍要繼續嗎？",
-                            "The CVE-2026-99491 port for the Lenovo TB375FC has not been "
-                                    + "tested on a device. It may fail or panic the kernel. Continue?"))
-                    .setPositiveButton(t("繼續", "Continue"),
-                            (d, w) -> requestOneClickAfterProfileCheck())
-                    .setNegativeButton(t("取消", "Cancel"),
-                            (d, w) -> log(t("已取消未驗證漏洞", "Cancelled unverified exploit")))
-                    .show();
             return;
         }
         requestOneClickAfterProfileCheck();

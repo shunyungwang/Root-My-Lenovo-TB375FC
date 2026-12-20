@@ -7,7 +7,8 @@ from the target `boot.img`. It offers two exploits:
 
 - **CVE-2026-98260** — Linux kernel POSIX CPU timer use-after-free (verified
   flow from v1.x).
-- **CVE-2026-99491** — Wacom HID use-after-free (new in 2.0.0).
+- **CVE-2026-99491** — Wacom HID use-after-free (new in 2.0.0, verified on
+  Lenovo TB375FC).
 
 Both exploits use the Lenovo root method: extract `ksud` and the kernel
 module from an installed KernelSU-family manager, patch the module for this
@@ -66,9 +67,7 @@ Download the APK from the **Releases** page: `RootMyLenovo-TB375FC-v2.0.0.apk`
   Log, live log panel)
 - After root succeeds, the selected SU manager opens automatically
 
-> CVE-2026-99491 on this kernel is a port of the 1Root-S26 exploit. It is
-> compiled and signed but has **not** been tested on a Lenovo TB375FC device.
-> Treat it as experimental: it may fail or panic the kernel.
+Both exploits are verified on a Lenovo TB375FC running the supported kernel.
 
 ## SU manager support
 
@@ -142,9 +141,6 @@ builds `libmagicroot.so`, `magicroot` and the static PIE `cve99491` from
 - Keep a copy of the stock `boot.img` and evaluate the risk before use.
 - Some kernel configurations (for example 16 KiB page size or a different
   `k_itimer` slab layout) make the tool stop safely instead of forcing root.
-- The 99491 exploit requires `/dev/uhid` and tracefs access for the shell
-  user. If SELinux or device policy denies that access on your build, the
-  exploit stops before writing memory.
 - Use only on devices you own or are authorized to test.
 
 ## Credits and licenses

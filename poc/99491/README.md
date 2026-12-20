@@ -36,10 +36,8 @@ by `app/assets/run.sh` when the app's exploit selector is set to `99491`.
 
 ## Status
 
-Compiled and packaged; **not tested on a Lenovo TB375FC device**.
-`/dev/uhid` and tracefs access for the shell user, the `kcmp`
-`exec_update_lock` hold behavior, and the touch report descriptor against the
-Lenovo `wacom` driver are unverified at runtime.
+Verified on a Lenovo TB375FC device through the Root My Lenovo app: both
+CVE-2026-98260 and CVE-2026-99491 root flows complete successfully.
 
 ## Rebuilding `exp.c`
 
