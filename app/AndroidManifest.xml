@@ -69,7 +69,7 @@
             android:value="true" />
 
         <activity
-            android:name=".MainActivity"
+            android:name="com.shunyung.rootmylenovo.MainActivity"
             android:label="Root My Lenovo"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
             android:exported="true">
@@ -80,7 +80,7 @@
         </activity>
 
         <service
-            android:name=".JobService"
+            android:name="com.shunyung.rootmylenovo.JobService"
             android:exported="false"
             android:stopWithTask="false"
             android:foregroundServiceType="specialUse">
