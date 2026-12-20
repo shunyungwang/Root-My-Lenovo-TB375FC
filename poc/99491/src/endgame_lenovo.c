@@ -224,6 +224,46 @@ static int ksu_run_stage_su(const char *script)
     return st;
 }
 
+/*
+ * Fatal-failure marker for the 99491 path.  Once a kcmp hold has been used,
+ * any later failure may leave kernel/cred state behind; write this boot's ID
+ * to CVE_PARKED_FILE so run.sh refuses another run until a reboot.
+ */
+void lenovo_mark_parked(void)
+{
+    const char *path = getenv("CVE_PARKED_FILE");
+    char boot[128];
+    FILE *f;
+    size_t n;
+
+    if (!path || !*path)
+        path = "/data/local/tmp/cve98260/PARKED";
+    f = fopen("/proc/sys/kernel/random/boot_id", "r");
+    if (!f || !fgets(boot, sizeof(boot), f)) {
+        if (f)
+            fclose(f);
+        puts("[parked] cannot read boot_id");
+        return;
+    }
+    fclose(f);
+    n = strlen(boot);
+    while (n && (boot[n - 1] == '\n' || boot[n - 1] == '\r'))
+        boot[--n] = 0;
+    if (!n) {
+        puts("[parked] empty boot_id");
+        return;
+    }
+    f = fopen(path, "w");
+    if (!f) {
+        logf("[parked] cannot write %s: %s\n", path, strerror(errno));
+        return;
+    }
+    fprintf(f, "%s\n", boot);
+    fclose(f);
+    logf("[parked] fatal failure after kcmp hold; wrote %s\n", path);
+    puts("PARKED=1");
+}
+
 /* ------------------------------------------------------------ endgame */
 
 /* Patch the manager-extracted kernelsu.ko for this boot.  Runs once. */

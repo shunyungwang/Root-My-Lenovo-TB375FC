@@ -1082,6 +1082,7 @@ public class MainActivity extends Activity {
                     while ((line = r.readLine()) != null) {
                         if (line.equals("DONE")) done = true;
                         if (line.equals("PARKED=1")) parked = true;
+                        if (line.startsWith("FAIL=parked")) parked = true;
                         if (line.startsWith("FAIL=")) failed = true;
                         if (line.startsWith("manager="))
                             usedManager = line.substring("manager=".length()).trim();
@@ -1091,8 +1092,8 @@ public class MainActivity extends Activity {
                 int rc = p.waitFor();
                 if (done && rc == 0 && !failed) {
                     log(parked
-                            ? t("Root 完成，但啟動器保留了 zombie（PARKED=1）。請勿清理或再次執行。",
-                                    "Root done, but a launcher kept a zombie (PARKED=1). Do not clean or run again.")
+                            ? t("Root 完成，但漏洞流程保留了危險狀態（PARKED=1）。請重新開機後再使用；重開機前請勿清理或再次執行。",
+                                    "Root done, but a parked exploit state was kept (PARKED=1). Reboot before using root again; do not clean or run again before rebooting.")
                             : t("Root 完成 — 已載入 SU 管理器", "Root complete — SU manager loaded"));
                     try {
                         String id = shell("su -c id 2>&1").trim();
@@ -1103,8 +1104,9 @@ public class MainActivity extends Activity {
                             ? usedManager : mgrPkg;
                     launchManager(target);
                 } else if (parked) {
-                    log(t("Root 失敗，且啟動器保留了 zombie（PARKED=1）。請勿清理或再次執行。",
-                            "Root failed and a launcher kept a zombie (PARKED=1). Do not clean or run again."));
+                    log(t("Root 失敗，且漏洞流程保留了危險狀態（PARKED=1）。請重新開機後再試；重開機前請勿清理或再次執行。",
+                            "Root failed and kept a parked exploit state (PARKED=1). Reboot before trying again; do not clean or run again before rebooting."));
+                    showRebootRequiredDialog();
                 } else {
                     log(t("Root 失敗", "Root failed")
                             + (failed ? t("（run.sh 回報 FAIL）", " (run.sh reported FAIL)")
@@ -1118,6 +1120,22 @@ public class MainActivity extends Activity {
                 checkRootStatus();
             }
         }, "rootmylenovo-oneclick").start();
+    }
+
+    private void showRebootRequiredDialog() {
+        runOnUiThread(() -> {
+            if (isDestroyed())
+                return;
+            new AlertDialog.Builder(this)
+                    .setTitle(t("需要重新開機", "Reboot required"))
+                    .setMessage(t("Root 流程發生致命失敗，已保留當時的漏洞狀態。\n\n"
+                                    + "請重新開機後再試一次。重開機前請勿再執行 Root、清理或強制停止相關程序。",
+                            "The root flow failed after a critical stage and kept a parked exploit state.\n\n"
+                                    + "Reboot the device, then try again. Before rebooting, do not run Root "
+                                    + "again, clean up, or force-stop related processes."))
+                    .setPositiveButton(t("知道了", "OK"), null)
+                    .show();
+        });
     }
 
     private boolean managerInstalled(String pkg) {

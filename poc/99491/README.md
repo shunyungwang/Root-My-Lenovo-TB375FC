@@ -33,6 +33,10 @@ by `app/assets/run.sh` when the app's exploit selector is set to `99491`.
 6. Release the holder; the victim's `capcheck` child loads the patched module.
 7. `ksu_finish()` waits for the module, obtains root, runs `root_stage.sh`
    and prints `ROOT DONE` (or `ROOT FAIL`).
+8. If the exploit fails after a kcmp hold was armed, `lenovo_mark_parked()`
+   writes the current boot ID to `CVE_PARKED_FILE` (`$D/PARKED`) and prints
+   `PARKED=1`. `run.sh` then refuses further runs in the same boot
+   (`FAIL=parked_state`) and the app shows a reboot prompt.
 
 ## Status
 

@@ -13,12 +13,12 @@ BOOT_ID=$(cat /proc/sys/kernel/random/boot_id)
 [ -n "$BOOT_ID" ] || BOOT_ID=unknown
 PARKED="$D/PARKED"
 
-# A parked launcher holds a stale timer zombie.  Reaping it panics the kernel,
-# so a new run in the same boot must be refused.  After a real reboot the
-# marker is stale and can be removed.
+# A parked state (98260: launcher holds a stale timer zombie; 99491: fatal
+# failure after the kcmp hold) makes another run in the same boot unsafe, so
+# it must be refused.  After a real reboot the marker is stale and is removed.
 if [ -f "$PARKED" ]; then
     if [ "$(cat "$PARKED")" = "$BOOT_ID" ]; then
-        echo "FAIL=parked_zombie (same boot has a held stale timer; reboot is required)"
+        echo "FAIL=parked_state (same boot already had a fatal failure; reboot is required)"
         exit 1
     fi
     rm -f "$PARKED"
@@ -308,6 +308,16 @@ if [ "${CVE_EXPLOIT:-98260}" = "99491" ]; then
         fi
         sleep 1
     done
+    total=$(wc -l < "$LOG")
+    [ -n "$total" ] || total=0
+    if [ "$total" -gt "$seen" ]; then
+        tail -n +$((seen + 1)) "$LOG" | head -n $((total - seen))
+        seen=$total
+    fi
+    if [ -f "$PARKED" ] && [ "$(cat "$PARKED" 2>/dev/null)" = "$BOOT_ID" ]; then
+        echo "PARKED=1"
+        ok=2
+    fi
     if [ "$ok" = 1 ]; then
         echo "manager=$MGR"
         echo DONE

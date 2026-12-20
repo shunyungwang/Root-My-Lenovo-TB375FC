@@ -142,6 +142,9 @@ builds `libmagicroot.so`, `magicroot` and the static PIE `cve99491` from
 - Keep a copy of the stock `boot.img` and evaluate the risk before use.
 - Some kernel configurations (for example 16 KiB page size or a different
   `k_itimer` slab layout) make the tool stop safely instead of forcing root.
+- If a root attempt fails after the hold/write stage, the app writes a
+  per-boot `PARKED` marker (for both exploits), refuses further runs in the
+  same boot, and shows a reboot prompt. Reboot before trying again.
 - Use only on devices you own or are authorized to test.
 
 ## Credits and licenses
