@@ -223,6 +223,10 @@ int main(int argc, char **argv)
         if (pc != 0)
             return 2;
     }
+    if (!cve98260_active_profile) {
+        printf("[-] no matching kernel profile\n");
+        return 2;
+    }
 
     pin(2);
     printf("[poc] pid=%d\n", getpid());

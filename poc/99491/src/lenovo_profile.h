@@ -37,37 +37,6 @@ struct lenovo_profile {
 
 static struct lenovo_profile g_prof;
 
-static inline void lenovo_profile_set_defaults(void) {
-    memset(&g_prof, 0, sizeof(g_prof));
-    strncpy(g_prof.release, LENOVO_DEFAULT_RELEASE, sizeof(g_prof.release) - 1);
-    g_prof.site_slide_input = SITE_SLIDE_INPUT_DEF;
-    g_prof.site_cred = SITE_CRED_DEF;
-    g_prof.site_paranoid = SITE_PARANOID_DEF;
-    g_prof.addr_selinux_state = ADDR_SELINUX_STATE_DEF;
-    g_prof.addr_kptr_restrict = ADDR_KPTR_RESTRICT_DEF;
-    g_prof.addr_kdp_enable = ADDR_KDP_ENABLE_DEF;
-    g_prof.addr_creds_hash = ADDR_CREDS_HASH_DEF;
-    g_prof.input_dev_req = INPUT_DEV_REQ_DEF;
-    g_prof.input_dev_alloc = INPUT_DEV_ALLOC_DEF;
-    g_prof.cred_req = CRED_REQ_DEF;
-    g_prof.cred_alloc = CRED_ALLOC_DEF;
-    g_prof.signal_struct_size = SIGNAL_STRUCT_SIZE_DEF;
-    g_prof.dev_evbit = DEV_EVBIT_DEF;
-    g_prof.dev_swbit = DEV_SWBIT_DEF;
-    g_prof.dev_swstate = DEV_SWSTATE_DEF;
-    g_prof.dev_num = DEV_NUM_DEF;
-    g_prof.dev_max = DEV_MAX_DEF;
-    g_prof.dev_vals = DEV_VALS_DEF;
-    g_prof.cred_uid = CRED_UID_DEF;
-    g_prof.cred_euid = CRED_EUID_DEF;
-    g_prof.cred_fsuid = CRED_FSUID_DEF;
-    g_prof.cred_cap_inh = CRED_CAP_INH_DEF;
-    g_prof.cred_cap_prm = CRED_CAP_PRM_DEF;
-    g_prof.cred_cap_eff = CRED_CAP_EFF_DEF;
-    g_prof.cred_cap_bset = CRED_CAP_BSET_DEF;
-    g_prof.cred_cap_amb = CRED_CAP_AMB_DEF;
-}
-
 static inline unsigned long long lenovo_parse_ull(const char *v) {
     return strtoull(v, NULL, 0);
 }
@@ -78,8 +47,10 @@ static inline int lenovo_profile_complete(void) {
            g_prof.addr_kptr_restrict && g_prof.input_dev_req &&
            g_prof.input_dev_alloc && g_prof.cred_req && g_prof.cred_alloc &&
            g_prof.signal_struct_size && g_prof.dev_evbit && g_prof.dev_swbit &&
-           g_prof.dev_max && g_prof.dev_vals && g_prof.cred_uid &&
-           g_prof.cred_euid && g_prof.cred_fsuid && g_prof.cred_cap_eff;
+           g_prof.dev_swstate && g_prof.dev_num && g_prof.dev_max &&
+           g_prof.dev_vals && g_prof.cred_uid && g_prof.cred_euid &&
+           g_prof.cred_fsuid && g_prof.cred_cap_inh && g_prof.cred_cap_prm &&
+           g_prof.cred_cap_eff && g_prof.cred_cap_bset && g_prof.cred_cap_amb;
 }
 
 static inline int lenovo_profile_load(const char *path) {

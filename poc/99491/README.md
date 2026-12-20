@@ -4,16 +4,14 @@ Sources in this directory produce `app/assets/cve99491`, the static PIE run
 by `app/assets/run.sh` when the app's exploit selector is set to `99491`.
 
 - `src/exp.c` — exploit core. Based on the 1Root-S26 99491 PoC/EXP (MIT),
-  adapted with `patch_exp.py` for the Lenovo 6.1.172 kernel: Lenovo device
-  offsets, cred offsets and cap-field positions, and the Lenovo profile
-  loader.
+  adapted with `patch_exp.py` for the Lenovo port: all device, cred and
+  capability offsets come from the profile, and `main()` checks the profile
+  release against `uname -r` before calling `exploit_main()`.
 - `src/hold.c` — `kcmp` victim holder (1Root-S26, unchanged).
-- `src/lenovo_constants.h` — constants derived from the Lenovo TB375FC
-  `boot.img` (`Linux 6.1.172-android14-11-g1c369adfa332-ab16037590`) by
-  reconstructing kallsyms/ELF and disassembling the relevant functions.
-- `src/lenovo_profile.h`, `src/lenovo_runtime.h` — compiled defaults plus an
-  optional override file (`CVE99491_PROFILE` or
-  `/data/local/tmp/cve98260/profile_99491.txt`).
+- `src/lenovo_profile.h`, `src/lenovo_runtime.h` — profile parser and runtime
+  accessors. There are no compiled-in constants: `CVE_PROFILE` (or
+  `CVE99491_PROFILE`) must point to a complete profile file; without one the
+exploit prints `ROOT FAIL` and exits before touching the kernel.
 - `src/endgame_lenovo.c` — Lenovo endgame: patch the manager-extracted
   `kernelsu.ko` with `ko_patch.c`, load it from the cap-check child with
   `finit_module(..., "allow_shell=1")`, `GRANT_ROOT` if `su` is not usable
@@ -21,15 +19,16 @@ by `app/assets/run.sh` when the app's exploit selector is set to `99491`.
 
 ## Default flow
 
-1. `uname -r` must equal `6.1.172-android14-11-g1c369adfa332-ab16037590`.
+1. A complete profile must be loaded and `uname -r` must equal its `release`.
 2. Leak KASLR slide from the ftrace record of `input_allocate_device`'s
    kmalloc request (`1608` bytes, alloc `2048`).
-3. Verify the control store on `sysctl_perf_event_paranoid`
-   (`0xffffffc00a02b3bc + slide`).
+3. Verify the control store on `sysctl_perf_event_paranoid` (`site_paranoid
+   + slide`).
 4. Zero `kptr_restrict`, run `ko_patch_cli` on the staged module.
 5. Freeze a victim in `execve` with `kcmp` (victim's `signal_struct` must sit
    above the holder's), overwrite the victim's `struct cred` cap fields via
-   the fake `input_dev` (`cred + 0x28 ... cred + 0x4a`).
+   the fake `input_dev` (offsets `cred_cap_inh` ... `cred_cap_amb + 2` from
+   the profile).
 6. Release the holder; the victim's `capcheck` child loads the patched module.
 7. `ksu_finish()` waits for the module, obtains root, runs `root_stage.sh`
    and prints `ROOT DONE` (or `ROOT FAIL`).

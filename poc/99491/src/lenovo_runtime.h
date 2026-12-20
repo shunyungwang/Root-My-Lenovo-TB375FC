@@ -1,6 +1,6 @@
 #ifndef LENOVO_RUNTIME_H
 #define LENOVO_RUNTIME_H
-#include "lenovo_constants.h"
+#include <sys/utsname.h>
 #include "lenovo_profile.h"
 
 /* Map legacy macro names to the runtime-selected profile. */
@@ -33,19 +33,17 @@
 
 /*
  * Load the profile once per translation unit.  If CVE_PROFILE or
- * CVE99491_PROFILE is set, that file is the only candidate and a load
- * failure fails closed (no offsets).  Otherwise the staged profile file is
- * tried, then the compiled TB375FC defaults.
+ * CVE99491_PROFILE is set, that file is the only candidate.  There are no
+ * compiled defaults: without a valid profile g_prof stays zeroed and the
+ * exploit refuses to run.
  */
 static inline void lenovo_profile_init(void) {
     static int inited = 0;
     const char *explicit_path;
-    const char *files[3];
-    int loaded = 0;
 
     if (inited) return;
     inited = 1;
-    lenovo_profile_set_defaults();
+    memset(&g_prof, 0, sizeof(g_prof));
     explicit_path = getenv("CVE_PROFILE");
     if (!explicit_path || !*explicit_path)
         explicit_path = getenv("CVE99491_PROFILE");
@@ -57,21 +55,29 @@ static inline void lenovo_profile_init(void) {
             memset(&g_prof, 0, sizeof(g_prof));
             printf("[!] profile failed to load: %s\n", explicit_path);
         }
-        return;
+    } else {
+        printf("[!] no profile (CVE_PROFILE not set)\n");
     }
-    files[0] = "/data/local/tmp/cve98260/profile_99491.txt";
-    files[1] = "./profile_99491.txt";
-    files[2] = NULL;
-    for (int i = 0; files[i]; i++) {
-        if (lenovo_profile_load(files[i]) == 0) {
-            printf("[*] profile loaded: %s\n", files[i]);
-            printf("[*] profile release: %s\n", g_prof.release);
-            loaded = 1;
-            break;
-        }
+}
+
+/* Refuse unless a complete profile was loaded for this exact kernel. */
+static inline int lenovo_profile_check_kernel(void) {
+    struct utsname u;
+
+    lenovo_profile_init();
+    if (!g_prof.release[0] || !lenovo_profile_complete()) {
+        printf("[-] no kernel profile loaded\n");
+        return -1;
     }
-    if (!loaded) {
-        printf("[*] profile: using compiled defaults (%s)\n", g_prof.release);
+    if (uname(&u) != 0) {
+        printf("[-] uname failed\n");
+        return -1;
     }
+    if (strcmp(u.release, g_prof.release) != 0) {
+        printf("[-] unsupported kernel: %s (profile %s)\n", u.release,
+               g_prof.release);
+        return -1;
+    }
+    return 0;
 }
 #endif

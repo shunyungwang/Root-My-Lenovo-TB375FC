@@ -63,13 +63,18 @@ APK 取出 `ksud` 與核心模組，為本次開機修補模組，以
 99491 漏洞程式都從 `CVE_PROFILE` 載入偏移。日後支援其他 TB375FC 韌體或
 裝置，只需新增設定檔與符號表。
 
+程式內已沒有寫死的預設偏移或 release。若 `CVE_PROFILE` 未設定、無效，或
+release 與 `uname -r` 不符，兩種漏洞都會拒絕執行（98260 的 precheck 會
+失敗，99491 則在碰核心之前先比對設定檔 release）。不經 App 直接執行程式時
+必須設定 `CVE_PROFILE`，或透過 `run.sh` 匯出。
+
 設定檔欄位：
 
 - 識別：`id`、`device`、`display_name`、`release`、`syms`、
   `exploits`（例如 `98260,99491`）、`verified_98260`、`verified_99491`
 - CVE-2026-98260 偏移：`timer_site`、`timer_low21`、`task_site`、
   `task_low21`、`cred_low21`、`selinux_state`、`root_user`、`init_user_ns`、
-  `init_groups`、`init_ucounts`、`timer_alloc`
+  `init_groups`、`init_ucounts`、`timer_alloc`、`cred_cap_eff`
 - CVE-2026-99491 偏移：`site_slide_input`、`site_cred`、`site_paranoid`、
   `addr_selinux_state`、`addr_kptr_restrict`、`addr_kdp_enable`、
   `addr_creds_hash`、`input_dev_req`、`input_dev_alloc`、`cred_req`、
@@ -77,8 +82,11 @@ APK 取出 `ksud` 與核心模組，為本次開機修補模組，以
   `dev_num`、`dev_max`、`dev_vals`、`cred_uid`、`cred_euid`、`cred_fsuid`、
   `cred_cap_inh`、`cred_cap_prm`、`cred_cap_eff`、`cred_cap_bset`、`cred_cap_amb`
 
-未知欄位會被忽略。模組與 `ksud` 仍從已安裝的 SU 管理器 APK 抽取，不需要
-在設定檔寫名稱。
+上述偏移欄位皆為必填（非 0），但 `addr_kdp_enable` 與 `addr_creds_hash`
+可為 0。99491 的 capability 偏移讀自 `cred_cap_inh`、`cred_cap_prm`、
+`cred_cap_eff`、`cred_cap_bset`、`cred_cap_amb`；98260 程式庫讀取
+`cred_cap_eff`。未知欄位會被忽略。模組與 `ksud` 仍從已安裝的 SU 管理器
+APK 抽取，不需要在設定檔寫名稱。
 
 ## APK
 

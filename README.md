@@ -66,13 +66,19 @@ exports `CVE_PROFILE`, and reads the symbol table name from `syms=`. The
 `CVE_PROFILE`. Adding another TB375FC firmware or device only needs a new
 profile file and its symbol table.
 
+There are no compiled-in default offsets or release names. If `CVE_PROFILE`
+is missing, invalid, or its release does not match `uname -r`, both exploits
+refuse to run (the 98260 precheck fails, and the 99491 exploit checks the
+profile release before it touches the kernel). Direct binary runs outside
+the app must set `CVE_PROFILE` or export it through `run.sh`.
+
 Profile keys:
 
 - Identity: `id`, `device`, `display_name`, `release`, `syms`,
   `exploits` (for example `98260,99491`), `verified_98260`, `verified_99491`
 - CVE-2026-98260 offsets: `timer_site`, `timer_low21`, `task_site`,
   `task_low21`, `cred_low21`, `selinux_state`, `root_user`, `init_user_ns`,
-  `init_groups`, `init_ucounts`, `timer_alloc`
+  `init_groups`, `init_ucounts`, `timer_alloc`, `cred_cap_eff`
 - CVE-2026-99491 offsets: `site_slide_input`, `site_cred`, `site_paranoid`,
   `addr_selinux_state`, `addr_kptr_restrict`, `addr_kdp_enable`,
   `addr_creds_hash`, `input_dev_req`, `input_dev_alloc`, `cred_req`,
@@ -80,8 +86,12 @@ Profile keys:
   `dev_num`, `dev_max`, `dev_vals`, `cred_uid`, `cred_euid`, `cred_fsuid`,
   `cred_cap_inh`, `cred_cap_prm`, `cred_cap_eff`, `cred_cap_bset`, `cred_cap_amb`
 
-Unknown keys are ignored. Modules and `ksud` are still extracted from the
-installed SU manager APK, so they do not need per-profile names.
+All offset keys above are required (non-zero), except `addr_kdp_enable` and
+`addr_creds_hash`, which may be 0. The 99491 capability offsets come from
+`cred_cap_inh`, `cred_cap_prm`, `cred_cap_eff`, `cred_cap_bset` and
+`cred_cap_amb`; the 98260 library reads `cred_cap_eff`. Unknown keys are
+ignored. Modules and `ksud` are still extracted from the installed SU manager
+APK, so they do not need per-profile names.
 
 ## APK
 

@@ -103,7 +103,7 @@
 #define PLANT_SELINUX 2   /* [selinux_state + slide - 7] = 0 */
 
 #define SELINUX_STATE_STATIC (cve98260_active_profile->selinux_state)
-#define CRED_CAP_EFFECTIVE   0x38ULL
+#define CRED_CAP_EFFECTIVE   (cve98260_active_profile->cred_cap_eff)
 
 #define KSU_MAGIC1 0xdeadbeefU
 #define KSU_MAGIC2 0xcafebabeU

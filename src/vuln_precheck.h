@@ -9,10 +9,10 @@
  * There is no non-destructive runtime probe for this bug: reaching the
  * vulnerable exit_itimers()/cleanup_timerqueue() path leaves a stale
  * timerqueue node behind, and reaping it is the destructive step.  The gate
- * is therefore profile-based.  It accepts the exact profiles in
- * kernel_profile.h and refuses everything else unless --force (or
- * CVE98260_FORCE=1) is given.  Exploit binaries still need an exact profile;
- * --force only relaxes the environment checks.
+ * is therefore profile-based.  It accepts only the profile selected by
+ * CVE_PROFILE (exact release match) and refuses everything else unless
+ * --force (or CVE98260_FORCE=1) is given.  Exploit binaries still need a
+ * matching profile; --force only relaxes the environment checks.
  *
  * exp.c and uid0.c additionally need tracefs and kmem events for the leak
  * and page-reclaim stage.  exp.c's fake-cred chain triggers a WARN on its
