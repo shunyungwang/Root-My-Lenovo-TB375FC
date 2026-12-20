@@ -89,12 +89,12 @@ rep(r'''    private String lang = "zh";
     private String runningKernel = "?";
     private KernelProfiles profiles;
     private String profilesError;
-    private KernelProfiles.Profile activeProfile;''', r'''    private String lang = "zh";
+    private KernelProfiles.Profile activeProfile;''', r'''    private String lang = "en";
     private String runningKernel = "?";
     private boolean kernelMatch;''')
 rep(r'''    private int manager98260Pos;
     private int manager99491Pos;''', r'''    private int managerPos;''')
-rep(r'''getString(PREF_LANG, "en");''', r'''getString(PREF_LANG, "zh");''')
+rep(r'''getString(PREF_LANG, "en");''', r'''getString(PREF_LANG, "en");''')
 
 # ---- onCreate: kernel check ----
 rep(r'''        runningKernel = System.getProperty("os.version", "?");

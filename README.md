@@ -101,7 +101,7 @@ Download the APK from the **Releases** page:
 
 - Package: `com.shunyung.rootmylenovo.tb375fc`
 - App name: `Root My Lenovo` (version 2.1.1)
-- Interface language: Traditional Chinese by default; English toggle in the
+- Interface language: English by default; Traditional Chinese toggle in the
   top-right corner
 - UI: dark layout (status card with Root and Shizuku status, exploit
   selector, SU manager selector, primary action button, Clean Up / Export

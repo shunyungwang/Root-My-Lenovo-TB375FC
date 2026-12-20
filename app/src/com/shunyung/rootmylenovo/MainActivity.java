@@ -140,7 +140,7 @@ public class MainActivity extends Activity {
     private static final int LOG_SUCCESS = 0xFF6FD3A0;
     private static final int LOG_ERROR = 0xFFFF8B80;
 
-    private String lang = "zh";
+    private String lang = "en";
     private String runningKernel = "?";
     private static final class Profile {
         String asset;
@@ -229,7 +229,7 @@ public class MainActivity extends Activity {
     @SuppressWarnings("deprecation")
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        lang = getSharedPreferences(PREFS, MODE_PRIVATE).getString(PREF_LANG, "zh");
+        lang = getSharedPreferences(PREFS, MODE_PRIVATE).getString(PREF_LANG, "en");
         if (!"zh".equals(lang))
             lang = "en";
         getWindow().setStatusBarColor(BG);
