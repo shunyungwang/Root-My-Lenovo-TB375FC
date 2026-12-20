@@ -16,8 +16,10 @@
  * Required keys: release, timer_site, timer_low21, task_site, task_low21,
  * cred_low21, selinux_state, root_user, init_user_ns, init_groups,
  * init_ucounts, timer_alloc, cred_cap_eff.
- * Optional keys: display_name (label), verified, trace_* event ids.
- * Unknown keys (for example the 99491 offsets) are ignored.
+ * Optional keys: display_name (or label), verified (or verified_98260).
+ * Unknown keys (for example the 99491 offsets) are ignored.  Trace event ids
+ * are not read from the profile; they come from the CVE98260_EVENT_* env
+ * vars or are probed at runtime.
  */
 #ifndef CVE98260_KERNEL_PROFILE_H
 #define CVE98260_KERNEL_PROFILE_H
